@@ -162,7 +162,8 @@ the tagged commit or not clean, a tag without `tools/package-macos.sh` (1.3.1
 and older) and a tag that differs from the version in `CMakeLists.txt`, and
 runs the script (installing Rosetta first when the runner lacks it, so the
 `x86_64` slice runs too). It then tests the zip after extraction: `unzip -t`,
-the exact file list, `codesign --verify --strict`, the bundle's version and
+the exact file list for the selected tag, including the miniz license when
+that tag vendors miniz, `codesign --verify --strict`, the bundle's version and
 macOS 11.0 minimum, both slices (`lipo`, `vtool` minimum, `--version` printing
 `PSModern <version>`), only macOS libraries linked, and `THIRD-PARTY.txt`
 citing the tagged commit. It uploads the zip and its `.sha256` as one

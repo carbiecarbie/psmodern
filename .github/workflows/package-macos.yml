@@ -75,6 +75,10 @@ jobs:
           exe="$app/Contents/MacOS/PSModern"
           files=$(cd "$root" && find . -path ./PSModern.app -print -prune -o -print | LC_ALL=C sort | tr '\n' ' ')
           expected='. ./LICENSE.txt ./PSModern.app ./README.txt ./THIRD-PARTY.txt ./licenses ./licenses/Nuked-OPLL.txt ./licenses/SDL2.txt '
+          # The packaging script in the selected tag ships this license when miniz is vendored.
+          if [ -f third_party/miniz/LICENSE ]; then
+            expected="$expected./licenses/miniz.txt "
+          fi
           [ "$files" = "$expected" ] || { echo "Unexpected files: $files"; exit 1; }
           codesign --verify --strict --verbose=2 "$app"
           plist="$app/Contents/Info.plist"
