@@ -17,7 +17,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           path: game
-          ref: 5c9b9fa4493f9620fe47ee9479271371febc3303
+          ref: 2d50ed6559748d592e242584ff22e9921cd8ad77
           persist-credentials: false
       - uses: msys2/setup-msys2@ec48f7c5447b3140e2b088413ae3a55687bccb6e # v2.33.0
         with:
@@ -61,7 +61,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           path: game
-          ref: 5c9b9fa4493f9620fe47ee9479271371febc3303
+          ref: 2d50ed6559748d592e242584ff22e9921cd8ad77
           persist-credentials: false
       - name: Install Ninja
         run: brew list ninja >/dev/null 2>&1 || brew install ninja
@@ -69,3 +69,22 @@ jobs:
         run: tools/package-macos.sh "$RUNNER_TEMP/package"
       - name: Exercise the extracted ZIP
         run: python3 ../audit/.github/ci/probe-desktop-zip.py
+      - name: Verify the macOS workflow file inventory against the unpacked archive
+        run: |
+          set -eu
+          dir="$RUNNER_TEMP/inventory"
+          mkdir "$dir"
+          ditto -x -k "$RUNNER_TEMP/package/PSModern-1.6.0-macos-universal.zip" "$dir"
+          root="$dir/PSModern-1.6.0-macos-universal"
+          files=$(cd "$root" && find . -path ./PSModern.app -print -prune -o -print | LC_ALL=C sort | tr '\n' ' ')
+          expected='. ./LICENSE.txt ./PSModern.app ./README.txt ./THIRD-PARTY.txt ./licenses ./licenses/Nuked-OPLL.txt ./licenses/SDL2.txt '
+          # The packaging script in the selected tag ships this license when miniz is vendored.
+          if [ -f third_party/miniz/LICENSE ]; then
+            expected="$expected./licenses/miniz.txt "
+          fi
+          # Older release tags predate the launcher manifest.
+          if [ -f recomplauncher.json ]; then
+            expected="$expected./recomplauncher.json "
+            cmp recomplauncher.json "$root/recomplauncher.json"
+          fi
+          [ "$files" = "$expected" ] || { echo "Unexpected files: $files"; exit 1; }

@@ -30,7 +30,7 @@ with tempfile.TemporaryDirectory(prefix="PSModern verificação ") as tmp:
     exe, = [install / p for p in info["start"]["program"] if (install / p).is_file()]
     env = os.environ.copy()
     if windows:
-        env["PATH"] = str(Path(env["SystemRoot"], "System32"))
+        env["PATH"] = str(Path(os.environ["SystemRoot"], "System32"))
     profile = root / "perfil isolado"
     profile.mkdir()
     env["APPDATA"] = str(profile)
@@ -56,6 +56,11 @@ with tempfile.TemporaryDirectory(prefix="PSModern verificação ") as tmp:
                     assert b"Wrong ROM size: expected 512 KiB." in log.read_bytes(), log.read_text(errors="replace")
                     print("Selected file reached PSModern as one argument with spaces and accents.")
                 elif windows:
+                    from ctypes import wintypes
+                    ctypes.windll.user32.GetWindowThreadProcessId.argtypes = [wintypes.HWND,ctypes.POINTER(wintypes.DWORD)]
+                    ctypes.windll.user32.GetWindowTextW.argtypes = [wintypes.HWND,wintypes.LPWSTR,ctypes.c_int]
+                    ctypes.windll.user32.GetClassNameW.argtypes = [wintypes.HWND,wintypes.LPWSTR,ctypes.c_int]
+                    ctypes.windll.user32.IsWindowVisible.argtypes = [wintypes.HWND]
                     titles=[]
                     def visit(hwnd, unused):
                         owner=ctypes.c_ulong()
