@@ -95,6 +95,34 @@ jogo (`Escape` ou botão `Y` no controle durante a exploração):
   música e os efeitos sonoros em FM.
 - **Controles configuráveis:** teclado e controle funcionam juntos, e todas as
   teclas e botões podem ser alterados na tela **CONTROLES** dentro do jogo.
+- **Mais opções de conforto:** o valor **Revelado** do automapa (em
+  **Jogabilidade**) mostra o andar inteiro da masmorra em que você está; em
+  **Qualidade de vida**, **Chaves das portas** abre uma porta trancada ou
+  mágica com um botão quando a chave está na bolsa, **Cursor dos menus** faz
+  os menus lembrarem onde você deixou o cursor, e **Botão do Hovercraft**
+  embarca no Hovercraft, depois que você o tiver, com só um botão quando você
+  está de frente para o mar, e desembarca de frente para a terra.
+
+As opções são organizadas em páginas para você encontrá-las mais rápido:
+
+<p align="center">
+  <img src="docs/images/options-pages.png" alt="A página Qualidade de vida em Botão do Hovercraft, a página Jogabilidade com o automapa em Revelado e a página Imagem e som em português">
+</p>
+
+## Randomizador de itens
+
+**RANDOMIZER**, abaixo de **PLAY** na tela inicial, começa um jogo em que os
+itens trocaram de lugar entre baús das masmorras, recompensas de chefes,
+presentes da história, os dois itens enterrados e as lojas. Toda semente pode
+ser terminada. Digite ou sorteie uma semente e escolha o que muda: o estoque
+das lojas, os baús de dinheiro, companheiros como itens, pessoas que dão um
+item e uma dica, itens-chave baratos, baús vazios e experiência como item.
+Avisos no pé da tela dizem o que você recebeu. Cada semente tem seus próprios
+saves e uma lista de onde tudo foi parar ([detalhes][randomizer]).
+
+<p align="center">
+  <img src="docs/images/randomizer.png" alt="A tela inicial com Randomizer abaixo de Play, e a tela do randomizador com uma semente e suas configurações">
+</p>
 
 ## Como instalar e jogar
 
@@ -271,6 +299,7 @@ release e suas licenças estão listadas em `THIRD-PARTY.txt`.
 [sms-power-release]: https://github.com/maxim-zhao/psrp/releases/tag/v2.6.1
 [how-it-works]: docs/how-it-works/README.md
 [controls]: docs/player-controls.md
+[randomizer]: docs/player-controls.md#randomizer
 [status]: docs/project-status.md
 [roadmap]: docs/roadmap.md
 [history]: docs/project-history.md

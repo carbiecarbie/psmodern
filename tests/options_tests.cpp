@@ -428,8 +428,8 @@ void navigation() {
  rig.tap({.up=true});
  check(rig.tap({.accept=true})==MenuAction::controls,"hub opens controls");
  rig.menu.resume();rig.menu.update({},rig.now++);
- check(rig.menu.page()==OptionsPage::home && rig.menu.selected()==3,"return keeps category focus");
- rig.tap({.up=true});rig.tap({.accept=true});
+ check(rig.menu.page()==OptionsPage::home && rig.menu.selected()==4,"return keeps category focus");
+ rig.tap({.up=true});rig.tap({.up=true});rig.tap({.accept=true});
  check(rig.menu.page()==OptionsPage::gameplay,"category opens Gameplay");
  rig.tap({.right=true});rig.tap({.down=true});rig.tap({.right=true});
  rig.tap({.down=true});rig.tap({.right=true});
@@ -449,6 +449,89 @@ void navigation() {
  InputRelease release;release.consume();FrameInput held;held.pause=true;held.reset=true;held.pads[0].one=true;
  auto consumed=release.filter(held);check(!consumed.pause&&!consumed.reset&&!consumed.pads[0].one,"menu pause reset actions consumed");
  release.filter({});check(release.filter(held).pause,"fresh game input restored");
+}
+// The randomizer branch's settings: formats 7 (REVEALED), 8 (Door keys) and
+// 9 (Menu cursor, Hover button), written only when a record uses them.
+void quality_settings() {
+ const std::string a(64,'a'),b(64,'b');
+ // Format 9: the menu cursor and hover button switches after door keys, written only when a record has one on.
+ {
+  SettingsImage nine{{a,{},true,fill},SettingsRecord{b,{25,400},false,on},{}};
+  nine.committed.remember_cursor=true;
+  auto text=write_settings(nine);
+  check(text.starts_with("psmodern-options 9\ncommitted "+a+" 100 100 1 2 0 0 1 0\n") && parse_settings(text)==nine,"Menu cursor writes format 9");
+  nine.committed.remember_cursor=false; nine.committed.hover_button=true;
+  text=write_settings(nine);
+  check(text.starts_with("psmodern-options 9\ncommitted "+a+" 100 100 1 2 0 0 0 1\n") && parse_settings(text)==nine,"Hover button too");
+  nine.committed.hover_button=false;
+  check(!write_settings(nine).starts_with("psmodern-options 9\n"),"with both off an older format returns");
+  refuses([&]{parse_settings("psmodern-options 9\ncommitted "+a+" 100 100 1 2 0 0 1\npending -\nbackup -\n");});
+  refuses([&]{parse_settings("psmodern-options 9\ncommitted "+a+" 100 100 1 2 0 0 2 0\npending -\nbackup -\n");});
+  refuses([&]{parse_settings("psmodern-options 8\ncommitted "+a+" 100 100 1 2 0 0 1 0\npending -\nbackup -\n");});
+ }
+ // Format 8: a door keys switch after the interface field, written only when a record has it on.
+ {
+  SettingsImage keys{{a,{},true,fill},SettingsRecord{b,{25,400},false,on},{}};
+  keys.committed.door_keys=true;
+  const auto text=write_settings(keys);
+  check(text.starts_with("psmodern-options 8\ncommitted "+a+" 100 100 1 2 0 1\n") && parse_settings(text)==keys,"Door keys writes format 8");
+  keys.committed.door_keys=false;
+  check(!write_settings(keys).starts_with("psmodern-options 8\n"),"without Door keys an older format returns");
+  refuses([&]{parse_settings("psmodern-options 7\ncommitted "+a+" 100 100 1 2 0 1\npending -\nbackup -\n");});
+  refuses([&]{parse_settings("psmodern-options 8\ncommitted "+a+" 100 100 1 2 0 2\npending -\nbackup -\n");});
+  refuses([&]{parse_settings("psmodern-options 8\ncommitted "+a+" 100 100 1 2 0\npending -\nbackup -\n");});
+ }
+ // Format 7: the automap field takes 2, REVEALED. Written only when a record has it.
+ {
+  SettingsImage revealed{{a,{},true,fill},SettingsRecord{b,{25,400},false,on},{}};
+  revealed.committed.revealed_map=true;
+  const auto text=write_settings(revealed);
+  check(text.starts_with("psmodern-options 7\ncommitted "+a+" 100 100 2 2 0\n") && parse_settings(text)==revealed,"REVEALED writes format 7");
+  revealed.committed.revealed_map=false;
+  check(write_settings(revealed).starts_with("psmodern-options 5\n"),"without REVEALED the older format returns");
+  refuses([&]{parse_settings("psmodern-options 6\ncommitted "+a+" 100 100 2 2 0\npending -\nbackup -\n");});
+  refuses([&]{parse_settings("psmodern-options 7\ncommitted "+a+" 100 100 3 2 0\npending -\nbackup -\n");});
+ }
+ Temporary t;Memory::CartridgeRam initial{};initial[8]=19;atomic_save(t.path/save_name(RomVersion::us_rev_a),initial);
+ SaveStore store(t.path,RomVersion::us_rev_a);const auto sidecar=store.settings_path();
+ store.load_preferences(store.load());
+  store.request_remember_cursor(true);store.request_hover_button(true);
+  check(!store.remember_cursor_preference() && !store.hover_button_preference(),"requested Menu cursor and Hover button wait for choose");
+  check(!store.choose({0,200},true,initial) && store.remember_cursor_preference() && store.hover_button_preference() &&
+        read(sidecar).rfind("psmodern-options 9\n",0)==0,"both applied, format 9");
+  store.request_remember_cursor(false);store.request_hover_button(false);
+  check(!store.choose({0,200},true,initial) && !store.remember_cursor_preference() && !store.hover_button_preference() &&
+        read(sidecar).rfind("psmodern-options 9\n",0)!=0,"both off, an older format");
+  store.request_door_keys(true);check(!store.door_keys_preference(),"a requested Door keys is not stored until applied");
+  check(!store.choose({0,200},true,initial) && store.door_keys_preference() && read(sidecar).rfind("psmodern-options 8\n",0)==0,"Door keys applied, format 8");
+  check(!store.choose({0,200},initial) && store.door_keys_preference(),"applying options alone keeps Door keys");
+  store.request_door_keys(false);check(!store.choose({0,200},true,initial) && !store.door_keys_preference() &&
+                                       read(sidecar).rfind("psmodern-options 8\n",0)!=0,"Door keys off returns to an older format");
+  store.request_revealed_map(true);check(!store.revealed_map_preference(),"a requested REVEALED is not stored until applied");
+  check(!store.choose({0,200},true,initial) && store.revealed_map_preference() && read(sidecar).rfind("psmodern-options 7\n",0)==0,"REVEALED applied, format 7");
+  check(!store.choose({0,200},initial) && store.revealed_map_preference(),"applying options alone keeps REVEALED");
+}
+// The randomizer branch: the automap's third value, and the Quality of life
+// page (Door keys, Menu cursor, Hover button), saved like the other values.
+void quality_of_life() {
+ MenuRig rig;
+ rig.gameplay();
+ rig.tap({.down=true});rig.tap({.down=true});
+ rig.tap({.right=true});check(rig.menu.draft().automap && !rig.menu.draft().revealed_map,"Automap: On");
+ rig.tap({.right=true});check(rig.menu.draft().automap && rig.menu.draft().revealed_map,"Automap: Revealed");
+ rig.tap({.right=true});check(!rig.menu.draft().automap && !rig.menu.draft().revealed_map,"Automap: Off again");
+ rig.tap({.left=true});check(rig.menu.draft().revealed_map,"left goes back to Revealed");
+ rig.tap({.cancel=true});
+ check(rig.menu.page()==OptionsPage::home && !rig.menu.shared_changed(),"Back discards the automap draft");
+ rig.tap({.down=true});rig.tap({.accept=true});
+ check(rig.menu.page()==OptionsPage::quality,"the fourth category opens Quality of life");
+ rig.tap({.right=true});rig.tap({.down=true});rig.tap({.right=true});rig.tap({.down=true});rig.tap({.right=true});
+ check(rig.menu.draft().door_keys && rig.menu.draft().remember_cursor && rig.menu.draft().hover_button && rig.menu.shared_changed(),
+       "the three switches are staged");
+ rig.tap({.down=true});
+ check(rig.tap({.accept=true})==MenuAction::apply,"Quality of life has its Save");
+ rig.menu.shared_saved();
+ check(!rig.menu.shared_changed(),"saved with the shared settings");
 }
 void sound_row() {
  MenuRig rig;
@@ -490,6 +573,10 @@ void options_frames(const std::filesystem::path& output) {
   game.tap({.up=true});game.menu.failed();render(game,"save-failed");
   MenuRig picture({.widescreen=WidescreenMode::fill});picture.audiovisual();render(picture,"picture-sound");
   picture.tap({.down=true});picture.tap({.down=true});render(picture,"fm-unavailable");
+  MenuRig quality({.door_keys=true,.hover_button=true});quality.tap({.down=true});quality.tap({.down=true});quality.tap({.down=true});
+  quality.tap({.accept=true});quality.tap({.down=true});quality.tap({.down=true});render(quality,"quality-of-life");
+  MenuRig revealed({.automap=true,.revealed_map=true});revealed.gameplay();revealed.tap({.down=true});revealed.tap({.down=true});
+  render(revealed,"gameplay-revealed");
  }
 }
 
@@ -558,6 +645,6 @@ int main(int argc,char**argv){
     try{
  if(argc==4 && std::string_view(argv[1])=="--crash-worker")return crash_worker(argv[2],argv[3]);
  if(argc>1){if(!std::filesystem::is_regular_file(argv[1]))return 77;scaffold.emplace(oracle::Scaffold::originals);rom(argv[1],argc>2?argv[2]:nullptr);}
- else{scaffold.emplace(oracle::Scaffold::authored);codec();interface_codec();interface_persistence();settings_durability();persistence();widescreen_rotation();failures();driver();widescreen_driver();encounter_choices();navigation();sound_row();}
+ else{scaffold.emplace(oracle::Scaffold::authored);codec();interface_codec();interface_persistence();settings_durability();persistence();widescreen_rotation();failures();driver();widescreen_driver();encounter_choices();navigation();quality_of_life();quality_settings();sound_row();}
  std::cout<<"Options tests passed.\n";return 0;
  }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}

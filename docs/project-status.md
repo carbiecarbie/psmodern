@@ -122,7 +122,22 @@ on both cartridges in the tests, one route each, without a stop.
   scripted events are never marked. Exploration is recorded even with the
   option off and kept with each saved game. FLOOR 1 is the lowest floor with an
   exit to the outside, FLOOR 2 and up above it, FLOOR B1 and down below it; other
-  floors cannot be viewed.
+  floors cannot be viewed. The option's third value, REVEALED, shows the
+  whole floor of the dungeon the party is in, as if explored, and nothing of
+  another dungeon sharing the floor (hidden passages and pitfalls keep their
+  disguise).
+- **Door keys (an Options switch).** In a dungeon, button 1 or 2 opens a
+  locked or magic door when the bag holds its key, through the game's own
+  opening routine with the value the key's use gives it; off is the original
+  (the key is used from the field menu).
+- **Menu cursor (an Options switch).** The field menu, its lists (items,
+  magic, the member choices) and the battle commands and spells reopen where
+  their cursor was left, for the session; shops, inns, saves and yes/no
+  questions keep the original top line.
+- **Hover button (an Options switch).** On a world map, button 1 or 2 boards
+  the Hovercraft when the party faces the sea with it in the bag, and gets
+  off when it faces land, through the game's own placement searches; anything
+  else opens the field menu.
 - **Options (off by default):** two flags after the ROM path, each a percentage
   of the original (100 is the original game): `--encounter-rate` 0, 25, 50, 100
   or 200 (how often random fights start, on the map and in dungeons; story and
@@ -133,7 +148,9 @@ on both cartridges in the tests, one route each, without a stop.
 - **In-game options:** the Options shortcut (Escape or Y) opens the RPG-style
   categories during free exploration. Picture and sound groups widescreen,
   CRT TV and PSG/FM. Gameplay groups encounters, rewards, automap and game
-  windows. Each row explains its effect. Use **Save and go back** to apply
+  windows; the automap also offers Revealed (each floor whole). Quality of
+  life (randomizer branch) groups Door keys, Menu cursor and Hover button.
+  Each row explains its effect. Use **Save and go back** to apply
   the page's choices or Back to discard the draft. Language and Controls
   save from their own screens. [In-game options](player-controls.md#in-game-options)
 - **Persistence:** a companion file retains preferences without changing the

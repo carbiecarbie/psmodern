@@ -75,12 +75,17 @@ void paragraph(std::span<std::uint32_t> pixels,int y,std::string_view message,
                unsigned max_lines=2,std::uint32_t ink=muted);
 }
 
-enum class OptionsPage { home, picture_sound, gameplay };
+enum class OptionsPage { home, picture_sound, gameplay, quality };
 enum class MenuAction { none,apply,close,controls,language };
 enum class SoundAvailability { available,no_rom,failed };
 struct OptionsValues {
     game::Options rates{};
     bool automap=false;
+    bool revealed_map=false;     // the automap's third value: each floor shown whole (with automap on)
+    // Quality of life (the randomizer branch): a button opens a locked or
+    // magic door when the bag holds its key; menus reopen where their cursor
+    // was left; on the world map a button boards or leaves the Hovercraft.
+    bool door_keys=false,remember_cursor=false,hover_button=false;
     WidescreenMode widescreen=WidescreenMode::off;
     InterfaceMode interface_mode=InterfaceMode::original;
     bool crt=false;

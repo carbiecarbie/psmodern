@@ -257,7 +257,7 @@ void touch_menu_navigation() {
     };
     OptionsMenu menu;menu.open({},false,LanguagePreference::native);menu.update({},now);
     tap(menu,Action::up);
-    check(menu.selected()==3 && menu.page()==OptionsPage::home,"portrait touch wraps through the category hub");
+    check(menu.selected()==4 && menu.page()==OptionsPage::home,"portrait touch wraps through the category hub (Controls, last of five)");
     tap(menu,Action::down);
     check(tap(menu,Action::button1)==MenuAction::language,"portrait touch opens the language page");
     LanguageScreen language;language.open(LanguagePreference::native,true,true,Language::english,ScriptSet::english_pair());

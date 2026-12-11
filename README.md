@@ -90,6 +90,33 @@ controller `Y` while exploring):
   and sound effects.
 - **Full control remapping:** keyboard and gamepad work together, and every key
   and button can be remapped from the in-game **Controls** screen.
+- **More quality-of-life switches:** the automap's **Revealed** value (under
+  **Gameplay**) shows the whole floor of the dungeon you are in; under
+  **Quality of life**, **Door keys** opens a locked or magic door with a button
+  press when its key is in the bag, **Menu cursor** lets menus remember where
+  you left their cursor, and **Hover button** boards the Hovercraft, once you
+  have it, with just a button press when you face the sea, and gets off when
+  you face land.
+
+Options are sorted into pages so you can find them quicker:
+
+<p align="center">
+  <img src="docs/images/options-pages.png" alt="The Quality of life page on Hover button, the Gameplay page with the automap on Revealed, and the Picture and sound page in Portuguese">
+</p>
+
+## Item randomizer
+
+**RANDOMIZER**, under **PLAY** on the start screen, starts a game where the
+items have moved between dungeon chests, boss rewards, story gifts, the two
+buried items and the shops. Every seed can be finished. Type or draw a seed and
+choose what moves: shop stock, money chests, companions as items, people who
+give an item and a hint, cheap key items, empty chests and experience as an
+item. Notes at the bottom of the screen name what you receive. Each seed
+keeps its own saves and a spoiler list ([details][randomizer]).
+
+<p align="center">
+  <img src="docs/images/randomizer.png" alt="The start screen with Randomizer under Play, and the randomizer screen with a seed and its settings">
+</p>
 
 ## How to install and play
 
@@ -256,6 +283,7 @@ listed in the release zip's `THIRD-PARTY.txt`.
 [sms-power-release]: https://github.com/maxim-zhao/psrp/releases/tag/v2.6.1
 [how-it-works]: docs/how-it-works/README.md
 [controls]: docs/player-controls.md
+[randomizer]: docs/player-controls.md#randomizer
 [status]: docs/project-status.md
 [roadmap]: docs/roadmap.md
 [history]: docs/project-history.md

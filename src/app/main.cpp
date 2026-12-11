@@ -10,6 +10,7 @@
 #include "app/frame_driver.h"
 #include "app/shared_save.h"
 #include "app/start_loop.h"
+#include "app/retro_font.h"
 #include "app/platform.h"
 #ifdef __ANDROID__
 #include "app/android_controls.h"
@@ -17,8 +18,11 @@
 #include "PSModernVersion.h"
 #include "rom/sha1.h"
 #include "replay/recording.h"
+#include "app/rando_translation.h"
+#include "rando/patch.h"
 #include <algorithm>
 #include <fstream>
+#include <sstream>
 #include <iostream>
 #include <map>
 #include <stdexcept>
@@ -47,12 +51,69 @@ std::optional<RomVersion> choose_legacy_save(const LegacySaves& saves,Language l
     if(selected!=0 && selected!=1)return {};
     return selected==0 ? RomVersion::us_rev_a : RomVersion::brazilian;
 }
+// Milestone 26: a seeded session. The seed's placement is generated from the
+// player's image, every language image of the session is replaced by a patched
+// copy (the player's files are not written), and the seed plays from its own
+// save folder, so the ordinary saves are never touched. The folder also holds
+// the spoiler log. Throws when the images cannot be randomized.
+struct RandomizedSession { SessionRoms session; std::filesystem::path folder; std::shared_ptr<rando::Session> rando; };
+RandomizedSession randomize_session(const SessionRoms& original,const rando::Settings& settings) {
+    const auto& active=original.image(original.active);
+    const rando::Catalog catalog(*active);
+    RandomizedSession result{original,randomizer_folder(settings)};
+    // (the retranslation is amended below, once the placement is known)
+    // A seed keeps the placement of its first start (placement.txt), so a
+    // later build whose logic differs never moves items under its saves.
+    std::filesystem::create_directories(result.folder);
+    const auto placement_path=result.folder/"placement.txt";
+    std::optional<rando::Placement> kept;
+    if(std::ifstream in{placement_path}) {
+        std::ostringstream text; text<<in.rdbuf();
+        kept=rando::read_placement(catalog,text.str());
+        if(kept && kept->settings!=settings) kept.reset();
+        // A seed's placement is always a seed's: builds before 2026-12-04
+        // wrote seeded 0 here by mistake, which left the joins unpatched.
+        if(kept) kept->seeded=true;
+        if(!kept) std::cerr<<"The seed's placement.txt could not be read; the seed is generated again.\n";
+    }
+    const auto placement=kept ? *kept : rando::generate(catalog,settings);
+    // The retranslation names items and tells dialogue from its own tables:
+    // a seed amends its copy as it amends the cartridge.
+    if(result.session.pack) result.session.pack=seed_translation(*result.session.pack,catalog,placement);
+    if(!kept) atomic_text(placement_path,rando::write_placement(catalog,placement));
+    for(auto& image:result.session.images) {
+        if(!image)continue;
+        const rando::Catalog own(*image);
+        bool same=own.locations().size()==catalog.locations().size();
+        for(std::size_t i=0;same && i<own.locations().size();++i) same=own.locations()[i].id==catalog.locations()[i].id;
+        if(!same) throw std::runtime_error("The session's cartridges place their items differently; the randomizer needs one cartridge.");
+        image=rando::patched_session_image(*image,own,placement);
+    }
+    // The session reads the English catalog when there is one, and names
+    // items in Portuguese from the Brazilian cartridge when it is present.
+    const auto& english=original.images[0];
+    const auto& portuguese=original.images[1];
+    const rando::Catalog base(english ? *english : *active);
+    std::optional<std::array<std::string,65>> names;
+    if(portuguese) {
+        const rando::Catalog pt(*portuguese);
+        names.emplace();
+        for(rando::ItemId id=rando::item::first;id<=rando::item::last;++id) (*names)[id]=pt.item_name(id);
+    }
+    result.rando=std::make_shared<rando::Session>(base,placement,english ? *english : *active,names ? &*names : nullptr);
+    const auto spoiler_path=result.folder/"spoiler.txt";
+    // Rewritten at every start from the kept placement: a newer build's names
+    // and wording reach a seed already begun, its places never move.
+    atomic_text(spoiler_path,rando::spoiler(catalog,placement));
+    return result;
+}
 // Plays a loaded ROM until the window closes. From the command line the
 // window opens only after the ROM, the save lock and the recording checks
 // pass; from the start screen it is the start screen's window (fullscreen
 // kept) and buttons still held from choosing Play do not reach the game.
 int play(const SessionRoms& session,Display* launcher_display,const std::optional<std::filesystem::path>& record_path,
-         const game::OptionOverrides& overrides) {
+         const game::OptionOverrides& overrides,const std::filesystem::path& save_folder=production_save_folder(),
+         std::shared_ptr<rando::Session> randomizer={}) {
     const auto version=session.source_version; const auto& rom=session.image(session.active);
     auto language=session.host_language();
     failure_language=language;
@@ -62,7 +123,7 @@ int play(const SessionRoms& session,Display* launcher_display,const std::optiona
         LanguagePreference::native : session.preference;
     std::optional<SaveStore> store;
     try {
-        store=open_shared_save(production_save_folder(),[&](const LegacySaves& saves) {
+        store=open_shared_save(save_folder,[&](const LegacySaves& saves) {
             return choose_legacy_save(saves,language,launcher_display ? launcher_display->window.get() : nullptr);
         });
     } catch(const std::exception& error) {
@@ -76,6 +137,7 @@ int play(const SessionRoms& session,Display* launcher_display,const std::optiona
 #else
     FrameDriver driver(rom,std::move(*store),overrides,record_path.has_value(),session.sound_rom);
 #endif
+    if(randomizer) driver.set_randomizer(randomizer);
     driver.configure_languages(session);
     // The installation's sound preference. It is kept as saved even while FM
     // cannot play (no Japanese ROM, or its engine stopped until power cycle).
@@ -379,6 +441,10 @@ int play(const SessionRoms& session,Display* launcher_display,const std::optiona
                     try {
                         const auto& draft=menu.draft();
                         if(menu.shared_changed()) {
+                            driver.request_revealed_map(draft.revealed_map);
+                            driver.request_door_keys(draft.door_keys);
+                            driver.request_remember_cursor(draft.remember_cursor);
+                            driver.request_hover_button(draft.hover_button);
                             if(const auto error=driver.choose_options(draft.rates,draft.automap,draft.widescreen,draft.interface_mode)) {
                                 report_save(error);menu.failed();
                             } else {
@@ -447,8 +513,11 @@ int play(const SessionRoms& session,Display* launcher_display,const std::optiona
                 if(!was_active && driver.menu_active()) {
                     if(driver.menu_purpose()==HostMenu::map) map_screen.open();
                     else {
-                        menu.open({driver.chosen_options(),driver.automap_option(),driver.widescreen_option(),
-                            driver.interface_preference(),display.crt_enabled,sound_preference},driver.options_pending(),preference);
+                        menu.open({.rates=driver.chosen_options(),.automap=driver.automap_option(),.revealed_map=driver.revealed_map_option(),
+                                    .door_keys=driver.door_keys_option(),.remember_cursor=driver.remember_cursor_option(),
+                                    .hover_button=driver.hover_button_option(),.widescreen=driver.widescreen_option(),
+                                    .interface_mode=driver.interface_preference(),.crt=display.crt_enabled,.sound=sound_preference},
+                                   driver.options_pending(),preference);
                     }
                     release.consume();
                 }
@@ -504,6 +573,19 @@ int play(const SessionRoms& session,Display* launcher_display,const std::optiona
                 }
                 else if(map_screen.visible()) {
                     if(driver.map_view())render_automap(pixels,font,*driver.map_view(),language);
+                }
+                // Milestone 26: what the seed just gave, in a box at the bottom;
+                // a hint stays until a button press.
+                else if(const auto& notice=driver.rando_notice(); notice) {
+                    const auto lines=retro::wrap(*notice,224);
+                    const int height=static_cast<int>(lines.size())*12+10,top=186-height;
+                    for(int y=top;y<top+height;++y) for(int x=8;x<248;++x) pixels[static_cast<std::size_t>(y)*256+x]=retro::black;
+                    retro::box(pixels,8,top,240,height);
+                    for(std::size_t i=0;i<lines.size();++i) retro::text(pixels,128,top+6+static_cast<int>(i)*12,lines[i],retro::gold,retro::Align::center);
+                    // A hint waits for a button: a blinking arrow, as the game's own text does.
+                    if(driver.rando_notice_waits() && (frames/30)%2==0)
+                        for(int row=0;row<3;++row) for(int x=236+row;x<241-row;++x)
+                            pixels[static_cast<std::size_t>(top+height-7+row)*256+x]=retro::gold;
                 }
                 // The frame clock keeps producing pictures without input, so
                 // the first redraw at or after expiry omits the indicator.
@@ -575,7 +657,11 @@ int main(int argc,char** argv) {
             do {
                 const auto chosen=run_launcher(display,&failure_language);
                 if(!chosen) {result=0;break;}
-                result=play(*chosen,&*display,{},{});
+                if(chosen->randomizer) {
+                    const auto seeded=randomize_session(chosen->session,*chosen->randomizer);
+                    std::cerr<<"Randomizer seed "<<chosen->randomizer->text()<<": saves and spoiler in "<<seeded.folder.string()<<'\n';
+                    result=play(seeded.session,&*display,{},{},seeded.folder,seeded.rando);
+                } else result=play(chosen->session,&*display,{},{});
             } while(result==play_cancelled);
         } else {
             const auto preferences=load_language(production_save_folder());
@@ -587,7 +673,11 @@ int main(int argc,char** argv) {
             failure_language=session.host_language();
             if(preferences.warning) {std::cerr<<*preferences.warning<<'\n';message(std::string(ui_text(UiText::language_file_warning,session.active)));}
             if(remembered.warning)std::cerr<<*remembered.warning<<'\n';
-            result=play(session,nullptr,args.record_path,args.overrides);
+            if(args.randomizer) {
+                const auto seeded=randomize_session(session,*args.randomizer);
+                std::cerr<<"Randomizer seed "<<args.randomizer->text()<<": saves and spoiler in "<<seeded.folder.string()<<'\n';
+                result=play(seeded.session,nullptr,args.record_path,args.overrides,seeded.folder,seeded.rando);
+            } else result=play(session,nullptr,args.record_path,args.overrides);
         }
         SDL_Quit(); return result==play_cancelled ? 0 : result;
     } catch (const std::exception& e) {

@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 #include "game/option_flags.h"
+#include "rando/generator.h"
+#include "rando/session.h"
+#include <deque>
+#include <map>
 #include "game/observed.h"
 #include "app/save_store.h"
 #include <filesystem>
@@ -30,6 +34,8 @@ struct AppArguments {
     std::optional<std::filesystem::path> record_path;
     game::Options options;
     game::OptionOverrides overrides;
+    // Milestone 26: --randomizer <seed>[-<shops>-<money chests>] plays a seed.
+    std::optional<rando::Settings> randomizer;
 };
 // A ROM file read completely and identified.
 struct LoadedRom {
@@ -114,6 +120,9 @@ public:
                                               InterfaceMode interface_preference);
     InterfaceMode interface_preference() const { return store_.interface_preference(); }
     InterfaceMode effective_interface() const { return effective_interface_; }
+    // The Enhanced interface's dialogue text as the driver follows it.
+    const retro::TextPage& retro_text() const { return retro_text_.view(); }
+    const retro::WindowState& retro_windows() const { return retro_windows_; }
     // The stored switch, off in a restricted session (recording).
     WidescreenMode widescreen_option() const { return options_restricted() ? WidescreenMode::off : store_.widescreen_preference(); }
     // Host-owned, verified images. Prepare may throw BEFORE language.txt is
@@ -148,6 +157,16 @@ public:
     bool automap_tracking() const { return bool(tracker_); }
     bool automap_enabled() const { return automap_ && tracker_; }
     bool automap_option() const { return automap_; }
+    // The automap's REVEALED value: the map shows each floor whole. Requested
+    // before choose_options, stored with the automap switch.
+    bool revealed_map_option() const { return store_.revealed_map_preference(); }
+    void request_revealed_map(bool revealed) { store_.request_revealed_map(revealed); }
+    bool door_keys_option() const { return store_.door_keys_preference(); }
+    void request_door_keys(bool on) { store_.request_door_keys(on); }
+    bool remember_cursor_option() const { return store_.remember_cursor_preference(); }
+    void request_remember_cursor(bool on) { store_.request_remember_cursor(on); }
+    bool hover_button_option() const { return store_.hover_button_preference(); }
+    void request_hover_button(bool on) { store_.request_hover_button(on); }
     const game::Exploration* exploration() const { return tracker_ ? &tracker_->exploration() : nullptr; }
     const game::DungeonTables* dungeon_tables() const { return tables_.get(); }
     // The view built once when a map hold began, until the next one.
@@ -177,7 +196,41 @@ public:
     void set_clean_background(bool on);
     const CleanFrame* clean_frame() const { return clean_ ? clean_->shown() : nullptr; }
     const WideView* wide_view() const { return wide_.get(); }
+    // Milestone 26: a seed's session. At the free-exploration wait it gives
+    // what events and placeholder items bring (items through the chest's own
+    // steps, money, companions through the join routine 00:16F1) and queues
+    // short notices, shown once the game's own windows are done.
+    void set_randomizer(std::shared_ptr<rando::Session> session) { rando_=std::move(session); }
+    bool randomized() const { return bool(rando_); }
+    // The notice to show over the picture now, if any. A hint stays until a
+    // fresh press of button 1 or 2, which the game does not receive.
+    const std::optional<std::string>& rando_notice() const { return rando_current_; }
+    bool rando_notice_waits() const { return rando_current_ && rando_sticky_; }
 private:
+    std::shared_ptr<rando::Session> rando_;
+    bool rando_call_=false;
+    Z80 rando_caller_{};
+    std::uint16_t rando_return_=0;
+    std::array<std::uint8_t,2> rando_stack_{};
+    std::array<std::uint8_t,2> rando_pads_{};     // $C204/$C205 when the session's calls began
+    std::uint8_t rando_bank_=0;
+    std::deque<rando::HostCall> rando_calls_;      // still to call after the current one
+    struct RandoNotice { std::string text; bool sticky=false; };
+    std::deque<RandoNotice> rando_notices_;
+    // Remember cursor: each menu's last choice (C26B), by the address its
+    // cursor loop returns to, and for spells and battle commands the member;
+    // the menu whose loop is running; the item list opening (00:34EB).
+    std::map<std::uint32_t,std::uint8_t> cursor_memory_;
+    std::optional<std::uint32_t> cursor_key_;
+    bool item_list_opening_=false;
+    // Hover button: a search of the game's run from the world map's button,
+    // with what it changes put back if it finds nothing.
+    struct HoverTrip { std::uint16_t sp; bool boarding; std::uint16_t af,bc,de,hl; std::uint8_t slot2,tile; };
+    std::optional<HoverTrip> hover_trip_;
+    std::optional<std::string> rando_current_;
+    bool rando_sticky_=false;                    // the current notice waits for a button (every one, since 2026-12-06)
+    bool rando_buttons_held_=false, rando_swallow_=false;
+    std::uint64_t rando_frames_=0,rando_notice_from_=0,rando_notice_until_=0;
     struct RetroUiState {
         retro::WindowState windows;
         retro::TextPage text;
@@ -196,6 +249,8 @@ private:
     bool native_retro_scene() const;
     void clear_retro_windows(bool battle_ended=false);
     void reset_retro();
+    std::optional<std::uint16_t> observe_enhanced_entry(std::uint16_t pc);
+    std::uint16_t enter_rando_routine(std::uint16_t routine);
     void activate(const game::Options& options);
     void track(std::uint16_t pc);
     void log(MapEvent event) { if(map_log_)map_log_->push_back(std::move(event)); }

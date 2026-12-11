@@ -132,24 +132,29 @@ namespace {
 using retro::text;
 using namespace settings_style;
 
-enum class Setting { encounters,rewards,map,widescreen,windows,sound,crt,save };
+enum class Setting { encounters,rewards,map,widescreen,windows,sound,crt,save,door_keys,cursor,hover };
 constexpr std::array gameplay{Setting::encounters,Setting::rewards,Setting::map,Setting::windows,Setting::save};
 constexpr std::array picture_sound{Setting::widescreen,Setting::crt,Setting::sound,Setting::save};
+// Quality of life (the randomizer branch), a fifth category before Controls,
+// which stays last (up from the first category still reaches it).
+constexpr std::array quality{Setting::door_keys,Setting::cursor,Setting::hover,Setting::save};
+constexpr unsigned categories=5;
 std::span<const Setting> rows(OptionsPage page) {
     if(page==OptionsPage::gameplay)return gameplay;
+    if(page==OptionsPage::quality)return quality;
     return picture_sound;
 }
 std::string_view localized(Language language,std::string_view en,std::string_view pt) {
     return language==Language::portuguese ? pt : en;
 }
 std::string_view category(unsigned index,Language language) {
-    constexpr std::array<std::string_view,4> en{"Language and translations","Picture and sound","Gameplay","Controls"};
-    constexpr std::array<std::string_view,4> pt{"Idioma e traduções","Imagem e som","Jogabilidade","Controles"};
+    constexpr std::array<std::string_view,categories> en{"Language and translations","Picture and sound","Gameplay","Quality of life","Controls"};
+    constexpr std::array<std::string_view,categories> pt{"Idioma e traduções","Imagem e som","Jogabilidade","Qualidade de vida","Controles"};
     return language==Language::portuguese ? pt.at(index) : en.at(index);
 }
 std::string_view category_help(unsigned index,Language language) {
-    constexpr std::array<std::string_view,4> en{"Cartridge text and community scripts","Widescreen, filter and audio","Fights, rewards, automap and game windows","Keyboard and controller"};
-    constexpr std::array<std::string_view,4> pt{"Cartucho e traduções da comunidade","Tela larga, filtro de imagem e áudio","Combates, recompensas, mapa e janelas","Teclado e controle"};
+    constexpr std::array<std::string_view,categories> en{"Cartridge text and community scripts","Widescreen, filter and audio","Fights, rewards, automap and game windows","Door keys, menu cursor and Hovercraft","Keyboard and controller"};
+    constexpr std::array<std::string_view,categories> pt{"Cartucho e traduções da comunidade","Tela larga, filtro de imagem e áudio","Combates, recompensas, mapa e janelas","Chaves, cursor dos menus e Hovercraft","Teclado e controle"};
     return language==Language::portuguese ? pt.at(index) : en.at(index);
 }
 std::string_view label(Setting row,Language language) {
@@ -162,6 +167,9 @@ std::string_view label(Setting row,Language language) {
     case Setting::sound:return localized(language,"Music and effects","Trilha e efeitos");
     case Setting::crt:return localized(language,"Picture filter","Filtro de imagem");
     case Setting::save:return localized(language,"Save and go back","Salvar e voltar");
+    case Setting::door_keys:return localized(language,"Door keys","Chaves das portas");
+    case Setting::cursor:return localized(language,"Menu cursor","Cursor dos menus");
+    case Setting::hover:return localized(language,"Hover button","Botão do Hovercraft");
     }
     return {};
 }
@@ -169,7 +177,7 @@ std::string_view help(Setting row,Language language,bool script,SoundAvailabilit
     switch(row) {
     case Setting::encounters:return localized(language,"100% is the cartridge rate.\n0% turns off random encounters.","100% é a frequência do cartucho.\n0% desliga os encontros aleatórios.");
     case Setting::rewards:return localized(language,"Experience and meseta per fight.\n100% is the cartridge rate.","Experiência e meseta por combate.\n100% é o valor do cartucho.");
-    case Setting::map:return localized(language,"Shows explored parts of a dungeon.\nOpen it using the Map button.","Mostra as partes já exploradas.\nAbra com o botão do mapa na masmorra.");
+    case Setting::map:return localized(language,"Shows explored parts of a dungeon; Revealed\nshows each floor whole. Map button opens it.","Mostra as partes já exploradas; Revelado\nmostra o andar inteiro. Botão do mapa abre.");
     case Setting::widescreen:return localized(language,"Shows more of towns and maps.\nFill reaches the edges with smoothing.","Amplia a vista em cidades e no mapa.\nPreencher suaviza a imagem até a borda.");
     case Setting::windows:
         return script ? localized(language,"The selected language uses Enhanced\nwhile it is active.","O idioma selecionado requer\nas janelas Aprimoradas.")
@@ -180,6 +188,9 @@ std::string_view help(Setting row,Language language,bool script,SoundAvailabilit
         return localized(language,"PSG is the US and Brazilian audio.\nFM uses the Japanese sound source.","PSG é o som dos EUA e do Brasil.\nFM usa o áudio da versão japonesa.");
     case Setting::crt:return localized(language,"CRT TV adds a phosphor pattern and\na soft glow.","TV de tubo aplica uma grade de\nfósforo e um brilho suave.");
     case Setting::save:return localized(language,"Confirm to save these settings.","Confirme para salvar estes ajustes.");
+    case Setting::door_keys:return localized(language,"Facing a locked or magic door, a button\nopens it when the bag holds its key.","Diante de porta trancada ou mágica, um\nbotão a abre se a chave está na bolsa.");
+    case Setting::cursor:return localized(language,"Menus open where you left their cursor,\nnot on the top line. Off is the original.","Os menus abrem onde o cursor ficou,\nnão no topo. Desligado é o original.");
+    case Setting::hover:return localized(language,"On the world map, facing water a button\nboards the Hovercraft; facing land, leaves it.","No mapa, de frente para a água um botão\nembarca no Hovercraft; para a terra, desce.");
     }
     return {};
 }
@@ -188,7 +199,12 @@ std::string value(Setting row,const OptionsValues& draft,Language language,bool 
     switch(row) {
     case Setting::encounters:return std::to_string(draft.rates.encounter_percent)+"%";
     case Setting::rewards:return std::to_string(draft.rates.experience_percent)+"%";
-    case Setting::map:return std::string(on_off(draft.automap));
+    case Setting::map:
+        if(draft.automap && draft.revealed_map)return std::string(localized(language,"Revealed","Revelado"));
+        return std::string(on_off(draft.automap));
+    case Setting::door_keys:return std::string(on_off(draft.door_keys));
+    case Setting::cursor:return draft.remember_cursor ? std::string(localized(language,"Remembered","Lembrado")) : "Original";
+    case Setting::hover:return std::string(on_off(draft.hover_button));
     case Setting::widescreen:
         switch(draft.widescreen) {
         case WidescreenMode::off:return "Original";
@@ -277,12 +293,14 @@ void OptionsMenu::sound_available(SoundAvailability availability) {
         draft_.sound=saved_.sound;
 }
 bool OptionsMenu::shared_changed() const {
-    return draft_.rates!=saved_.rates || draft_.automap!=saved_.automap ||
-        draft_.widescreen!=saved_.widescreen || draft_.interface_mode!=saved_.interface_mode;
+    return draft_.rates!=saved_.rates || draft_.automap!=saved_.automap || draft_.revealed_map!=saved_.revealed_map ||
+        draft_.widescreen!=saved_.widescreen || draft_.interface_mode!=saved_.interface_mode ||
+        draft_.door_keys!=saved_.door_keys || draft_.remember_cursor!=saved_.remember_cursor || draft_.hover_button!=saved_.hover_button;
 }
 void OptionsMenu::shared_saved() {
-    saved_.rates=draft_.rates;saved_.automap=draft_.automap;
+    saved_.rates=draft_.rates;saved_.automap=draft_.automap;saved_.revealed_map=draft_.revealed_map;
     saved_.widescreen=draft_.widescreen;saved_.interface_mode=draft_.interface_mode;
+    saved_.door_keys=draft_.door_keys;saved_.remember_cursor=draft_.remember_cursor;saved_.hover_button=draft_.hover_button;
     applied_=true;
 }
 void OptionsMenu::saved(bool pending) {
@@ -299,11 +317,11 @@ MenuAction OptionsMenu::update(const MenuInput& input,double now) {
     if(key.toggle || (key.cancel && page_==OptionsPage::home))return MenuAction::close;
     if(key.cancel) { go_home();return MenuAction::none; }
     if(page_==OptionsPage::home) {
-        if(key.up || key.down) { selected_=category_=cycle(selected_,4,key.down);return MenuAction::none; }
+        if(key.up || key.down) { selected_=category_=cycle(selected_,categories,key.down);return MenuAction::none; }
         if(!key.accept)return MenuAction::none;
         if(category_==0)return MenuAction::language;
-        if(category_==3)return MenuAction::controls;
-        page_=category_==1 ? OptionsPage::picture_sound : OptionsPage::gameplay;
+        if(category_==categories-1)return MenuAction::controls;
+        page_=category_==1 ? OptionsPage::picture_sound : category_==3 ? OptionsPage::quality : OptionsPage::gameplay;
         selected_=0;
         navigation_.reset();
         return MenuAction::none;
@@ -317,7 +335,16 @@ MenuAction OptionsMenu::update(const MenuInput& input,double now) {
     switch(setting) {
     case Setting::encounters:change_rate(draft_.rates.encounter_percent,game::encounter_percent_choices,next);break;
     case Setting::rewards:change_rate(draft_.rates.experience_percent,game::experience_percent_choices,next);break;
-    case Setting::map:draft_.automap=!draft_.automap;break;
+    case Setting::map: {
+        // Off, On, Revealed (each floor whole).
+        const unsigned now=!draft_.automap ? 0 : draft_.revealed_map ? 2 : 1;
+        const unsigned to=cycle(now,3,next);
+        draft_.automap=to!=0;draft_.revealed_map=to==2;
+        break;
+    }
+    case Setting::door_keys:draft_.door_keys=!draft_.door_keys;break;
+    case Setting::cursor:draft_.remember_cursor=!draft_.remember_cursor;break;
+    case Setting::hover:draft_.hover_button=!draft_.hover_button;break;
     case Setting::widescreen:draft_.widescreen=static_cast<WidescreenMode>(cycle(unsigned(draft_.widescreen),3,next));break;
     case Setting::windows:
         if(!uses_enhanced_text(language_))draft_.interface_mode=draft_.interface_mode==InterfaceMode::original ? InterfaceMode::enhanced : InterfaceMode::original;
@@ -337,12 +364,13 @@ void OptionsMenu::render(std::span<std::uint32_t> pixels,Language language) cons
     const bool home=page_==OptionsPage::home;
     heading(pixels,home ? localized(language,"Options","Opções") : category(category_,language));
     if(home) {
-        for(unsigned i=0;i<4;++i) {
-            const int y=34+29*int(i);
+        // Five categories, 27 lines apart (four were 29), above the footer.
+        for(unsigned i=0;i<categories;++i) {
+            const int y=32+27*int(i);
             if(i==selected_)highlight(pixels,y);
             text(pixels,25,y,category(i,language),i==selected_ ? gold : retro::white);
             text(pixels,25,y+12,category_help(i,language),muted);
-            if(i<3)retro::divider(pixels,19,y+23,218,rule);
+            if(i+1<categories)retro::divider(pixels,19,y+23,218,rule);
         }
     } else {
         const auto visible_rows=rows(page_);

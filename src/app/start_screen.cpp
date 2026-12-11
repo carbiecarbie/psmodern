@@ -27,11 +27,12 @@ void remember(LauncherPlatform& platform,const RomList& list,const RomList& unre
     catch (const std::exception& e) { platform.show_notice(UiText::cannot_remember_roms,std::string("PSModern cannot remember the chosen ROMs: ")+e.what()); }
 }
 }
-StartScreen::StartScreen(const RomList& list,StartAction selected,bool show_open_saves,bool show_translation)
+StartScreen::StartScreen(const RomList& list,StartAction selected,bool show_open_saves,bool show_translation,bool show_randomizer)
     :setup_(list.empty()) {
     if (setup_) entries_={StartAction::choose,StartAction::quit};
     else {
         entries_={StartAction::play,StartAction::choose,StartAction::controls,StartAction::language};
+        if (show_randomizer) entries_.insert(entries_.begin()+1,StartAction::randomizer);
         if (show_translation) entries_.push_back(StartAction::translation);
         if (show_open_saves) entries_.push_back(StartAction::open_saves);
         entries_.push_back(StartAction::quit);
@@ -77,9 +78,12 @@ void StartScreen::render(std::span<std::uint32_t> pixels,Language language,Langu
             "Use a versão americana Rev-A ou a brasileira da Tec Toy."));
         retro::divider(pixels,18,107,220,edge);
     }
+    // Eight entries (RANDOMIZER and the translation both shown) are 16 lines
+    // apart, so the last one still ends above the footer's rule.
+    const int step=entries_.size()>7 ? 16 : 18;
     for (unsigned i=0;i<entries_.size();++i) {
         const auto action=entries_[i];
-        const int y=setup_ ? setup_top+setup_step*int(i) : 35+18*int(i);
+        const int y=setup_ ? setup_top+setup_step*int(i) : 35+step*int(i);
         if (i==selected_) highlight(pixels,y);
         const auto title=setup_ && action==StartAction::choose ?
             localized(language,"Choose ROM file","Escolher arquivo de ROM") : label(action,language);
@@ -97,6 +101,7 @@ std::string_view StartScreen::label(StartAction action,Language language) {
     case StartAction::choose: return localized(language,"Add ROM","Adicionar ROM");
     case StartAction::controls: return localized(language,"Controls","Controles");
     case StartAction::translation: return localized(language,"SMS Power! translation","Tradução SMS Power!");
+    case StartAction::randomizer: return localized(language,"Randomizer","Aleatorizador");
     case StartAction::language: return localized(language,"Language","Idioma");
     case StartAction::open_saves: return localized(language,"Open saves folder","Abrir pasta de saves");
     case StartAction::quit: return localized(language,"Quit","Sair");
