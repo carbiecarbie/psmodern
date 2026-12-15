@@ -125,3 +125,61 @@ jobs:
           python3 tools/check_rom_skips.py build-macos/ctest-junit.xml
           lipo build-macos/PSModern.app/Contents/MacOS/PSModern -verify_arch arm64
           lipo build-macos/PSModern.app/Contents/MacOS/PSModern -verify_arch x86_64
+  build-and-test-linux:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
+    # The oldest supported glibc for the AppImage (tools/package-linux.sh).
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install build tools and SDL backend headers
+        run: |
+          set -eu
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ninja-build g++-12 python3 \
+            libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxfixes-dev libxss-dev \
+            libwayland-dev libxkbcommon-dev libdecor-0-dev libegl-dev libgles-dev libdrm-dev libgbm-dev \
+            libpipewire-0.3-dev libpulse-dev libasound2-dev libdbus-1-dev libibus-1.0-dev libudev-dev
+      - name: Build verified SDL2 (static, backends loaded at run time)
+        run: |
+          set -eu
+          dir="$RUNNER_TEMP/sdl2"
+          mkdir -p "$dir"
+          curl -fsSL --retry 3 -o "$dir/SDL2-2.32.10.tar.gz" https://www.libsdl.org/release/SDL2-2.32.10.tar.gz
+          echo "5f5993c530f084535c65a6879e9b26ad441169b3e25d789d83287040a9ca5165  $dir/SDL2-2.32.10.tar.gz" | sha256sum -c --quiet
+          tar -xzf "$dir/SDL2-2.32.10.tar.gz" -C "$dir"
+          cmake -S "$dir/SDL2-2.32.10" -B "$dir/build" -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DSDL_SHARED=OFF -DSDL_STATIC=ON -DSDL_TEST=OFF -DCMAKE_INSTALL_PREFIX="$dir/install"
+          cmake --build "$dir/build"
+          cmake --install "$dir/build"
+      - name: Configure, build and test
+        env:
+          CC: gcc-12
+          CXX: g++-12
+        run: |
+          set -eu
+          dir="$RUNNER_TEMP/psmodern-z80-tests"
+          mkdir -p "$dir"
+          base=https://raw.githubusercontent.com/rejunity/z80-from-schematics/6b1ffceab57561881e9cae429182dc3d4fc28038/tests/z80test
+          while read -r sum file; do
+            curl -fsSL --retry 3 -o "$dir/$file" "$base/$file"
+            echo "$sum  $dir/$file" | sha256sum -c --quiet
+          done <<'TESTS'
+          4dbe34a28ed564ac782b538736e1a1c57c562876165a3294bd93af25ea3df653 z80flags.tap
+          444582ddfa4d05711b6235e743ddf68295231e97ba92cc838c5d09a106c9a10f z80memptr.tap
+          a35b3b269b58371015cf033f28a08ad1ac92cce6dd27b428caf67b7f9ce8f5b7 z80ccf.tap
+          67e39cd3bbecedf1e406ea9ce99d55fc48c3b497e235f1c7406d1bc4406b7071 LICENSE.txt
+          TESTS
+          # The ROM tests are registered with no ROM: every one must skip.
+          cmake -S . -B build-linux -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DPSMODERN_ROM_TESTS=ON \
+            -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/sdl2/install" -DPSMODERN_Z80_TEST_DIR="$dir"
+          if grep -q NDEBUG build-linux/build.ninja; then
+            echo 'Unexpected NDEBUG in build-linux.'; exit 1
+          fi
+          cmake --build build-linux
+          SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy \
+            ctest --test-dir build-linux --output-on-failure --no-tests=error --output-junit ctest-junit.xml
+          python3 tools/check_rom_skips.py build-linux/ctest-junit.xml
+          build-linux/psmodern --version
