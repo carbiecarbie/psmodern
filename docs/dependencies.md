@@ -179,6 +179,58 @@ workflow artifact. Its token is read-only: attaching the package to the
 release stays a manual step. It does not launch the app's window, so it does
 not replace a look at the picture on a Mac.
 
+## Linux build
+
+Validated on Ubuntu 24.04 (GCC 13.3, CMake 3.28, Ninja 1.11): the data-free
+suite passes with SDL2 2.32.10. With Ubuntu's own SDL2 2.30 only `sdl_input`
+fails, because that SDL maps a virtual controller's raw trigger axis
+differently; the game runs with either. CI builds and tests on Ubuntu 22.04 with GCC 12, whose
+glibc 2.35 is the oldest the AppImage supports. SDL2 2.32.10 is built from
+the same source archive as the other platforms (SHA-256 above; GitHub's
+`libsdl-org/SDL` release carries the identical file) as a static library whose
+Wayland, X11, KMS/DRM, PipeWire, PulseAudio and ALSA backends SDL loads at run
+time, as its shared build does.
+
+`src/app/platform_linux.cpp` is the platform layer: saves under
+`$XDG_CONFIG_HOME/PSModern`, else `~/.config/PSModern` (under
+`$APPDATA/PSModern` when `APPDATA` is set, which the tests use to isolate
+saves as on Windows and macOS); the desktop's file dialog through `kdialog`
+(first on KDE) or `zenity` (first elsewhere), with SDL's events pumped while
+it is open and the input gathered meanwhile dropped; `xdg-open` in a detached
+process for the saves folder; and `$XDG_STATE_HOME/PSModern/PSModern.log`
+(`~/.local/state`) for diagnostics when the program is started with its
+standard error leading to `/dev/null`. Helpers started from an AppImage run
+without its `LD_LIBRARY_PATH`. `src/app/translation_download_linux.cpp`
+loads `libcurl.so.4` with `dlopen` only when the player starts the SMS Power!
+download: libcurl's versioned symbols differ between distributions, so a
+linked build would start only where it was built.
+
+Development build and data-free tests, with the distribution's SDL2
+development package or SDL2 installed to `<sdl2-prefix>`:
+
+```sh
+cmake -S . -B build-linux -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo [-DCMAKE_PREFIX_PATH=<sdl2-prefix>]
+cmake --build build-linux
+SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy ctest --test-dir build-linux -j "$(nproc)" --output-on-failure --no-tests=error
+./build-linux/psmodern "path/to/your-game.sms"
+```
+
+`tools/package-linux.sh <output-folder>` (outside the checkout; the script
+lists the Debian/Ubuntu packages it needs) downloads and verifies SDL2,
+builds it and the `psmodern` target with the C++ runtime linked statically,
+checks `--version`, that the program links nothing beyond glibc and every SDL
+backend is loadable, and reports the newest glibc symbol version it needs. It
+then builds `PSModern-<version>-linux-x86_64.AppImage` with appimagetool 1.9.1
+(`PSMODERN_APPIMAGETOOL=<path>` uses a local one,
+`PSMODERN_APPIMAGETOOL_SHA256` checks the download) and writes it beside
+`PSModern-<version>-linux-x86_64.tar.gz`, which holds the AppImage,
+`LICENSE.txt`, `README.txt` (`tools/release/README-Linux.txt`),
+`THIRD-PARTY.txt`, `recomplauncher.json` and `licenses/`. The AppImage carries
+the same notices under `usr/share/doc/psmodern`. A dirty tree adds `-dirty`
+to the names, and the script refuses to overwrite either file. The repository
+holds no icon; `PSMODERN_ICON=<png>` uses a local one, otherwise a plain
+generated square is used.
+
 ## Windows libraries and version header
 
 `psmodern.exe` also links the Windows system libraries `comdlg32` (Open
@@ -433,6 +485,10 @@ builds the SDL2 2.32.10 source as a static universal library, then configures
 the universal app with the ROM tests on and no ROM and the same Z80
 conformance programs, checks for `NDEBUG`, builds, runs CTest and the same ROM
 skip check.
+A third job builds on hosted Ubuntu 22.04 with GCC 12: it verifies and builds
+the same SDL2 source as a static library, then configures, builds and tests
+like the macOS job, with SDL's dummy video and audio drivers, and runs the
+ROM skip check and `psmodern --version`.
 The macOS release package has its own manual workflow (see
 [macOS build](#macos-build)); the upload action is
 `actions/upload-artifact` v7.0.2, pinned to commit
