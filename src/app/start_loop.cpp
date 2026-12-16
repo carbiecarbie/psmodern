@@ -8,6 +8,7 @@
 #include "app/language_mapping.h"
 #include "app/frame_driver.h"
 #include "app/start_screen.h"
+#include "app/randomizer_screen.h"
 #include "app/platform.h"
 #ifdef __ANDROID__
 #include "app/android_controls.h"
@@ -16,6 +17,7 @@
 #include "app/launcher_language.h"
 #include "app/session_roms.h"
 #include <array>
+#include <fstream>
 #include <future>
 #include <iostream>
 
@@ -192,7 +194,35 @@ struct TranslationScreen {
     }
 };
 }
-std::optional<SessionRoms> run_launcher(std::optional<Display>& display,Language* current_language) {
+std::filesystem::path randomizer_folder(const rando::Settings& settings) {
+    return production_save_folder()/"randomizer"/settings.text();
+}
+std::filesystem::path randomizer_last_settings_file() { return production_save_folder()/"randomizer"/"last-settings.txt"; }
+namespace {
+// The settings last started, or a fresh random seed with the defaults.
+rando::Settings remembered_randomizer_settings() {
+    std::ifstream in(randomizer_last_settings_file());
+    std::string line;
+    if (in && std::getline(in,line)) {
+        while (!line.empty() && (line.back()=='\r' || line.back()==' ')) line.pop_back();
+        if (const auto s=rando::Settings::parse(line)) return *s;
+    }
+    rando::Settings fresh; fresh.seed=RandomizerScreen::random_seed();
+    return fresh;
+}
+void remember_randomizer_settings(const rando::Settings& settings) {
+    std::error_code error;
+    std::filesystem::create_directories(randomizer_last_settings_file().parent_path(),error);
+    std::ofstream out(randomizer_last_settings_file(),std::ios::trunc);
+    out<<settings.text()<<'\n';
+    if (!out) std::cerr<<"Cannot remember the randomizer settings in "<<randomizer_last_settings_file().string()<<'\n';
+}
+bool randomizer_save_exists(const rando::Settings& settings) {
+    std::error_code error;
+    return std::filesystem::exists(randomizer_folder(settings)/"shared",error);
+}
+}
+std::optional<LauncherChoice> run_launcher(std::optional<Display>& display,Language* current_language) {
     SdlLauncherPlatform platform;
     const auto remembered_sound=load_sound_rom_path(production_save_folder());
     platform.sound_rom=remembered_sound.path;
@@ -244,12 +274,13 @@ std::optional<SessionRoms> run_launcher(std::optional<Display>& display,Language
     ControlsScreen controls;
     LanguageScreen languages;
     TranslationScreen translation;
+    RandomizerScreen randomizer;
     auto open_languages=[&]() {
         const auto available=load_session_roms(primary_rom(list),list,state.preference());
         languages.open(state.preference(),available.available(Language::english),available.available(Language::portuguese),
                        native_language(available.source_version),state.scripts(),true,state.japanese_available());
     };
-    auto start_screen=[&](StartAction selected=StartAction::none) { return StartScreen(list,selected,platform.show_folder,true); };
+    auto start_screen=[&](StartAction selected=StartAction::none) { return StartScreen(list,selected,platform.show_folder,true,true); };
     auto screen=start_screen();
     std::optional<RomFont> font;
 #ifdef __ANDROID__
@@ -286,6 +317,14 @@ std::optional<SessionRoms> run_launcher(std::optional<Display>& display,Language
             if (list.empty() && setup_action==StartAction::none)
                 setup_action=setup_pointer(event,*display,screen);
             if (event.type==SDL_CONTROLLERDEVICEADDED || event.type==SDL_CONTROLLERDEVICEREMOVED) controller.refresh();
+            // The randomizer's seed is typed on the keyboard.
+            if (randomizer.visible() && event.type==SDL_KEYDOWN) {
+                const auto key=event.key.keysym.sym;
+                if (key>=SDLK_0 && key<=SDLK_9) randomizer.digit(static_cast<char>('0'+(key-SDLK_0)));
+                else if (key>=SDLK_KP_1 && key<=SDLK_KP_9) randomizer.digit(static_cast<char>('1'+(key-SDLK_KP_1)));
+                else if (key==SDLK_KP_0) randomizer.digit('0');
+                else if (key==SDLK_BACKSPACE) randomizer.erase();
+            }
             const auto pad=controller.translate(event);
             if (pad && pad->down && !controls.visible() && !languages.visible() && controller.bindings().pads[Action::fullscreen]==pad->input) toggle_fullscreen(window);
             if ((event.type==SDL_KEYDOWN || event.type==SDL_KEYUP) && event.key.keysym.sym==SDLK_RETURN &&
@@ -299,12 +338,31 @@ std::optional<SessionRoms> run_launcher(std::optional<Display>& display,Language
             if(languages.visible() || translation.visible)
                 input.cancel|=menu_input(Bindings::defaults(),sample_controls_input(window,controller,enter)).cancel;
 #ifdef __ANDROID__
-            if (mobile) input=mobile->menu(input,!languages.visible() && !translation.visible,true);
+            if (mobile) input=mobile->menu(input,!languages.visible() && !translation.visible && !randomizer.visible(),true);
             else input.cancel|=setup_back;
 #endif
             return input;
         };
-        if (translation.visible) {
+        if (randomizer.visible()) {
+            switch (randomizer.update(start_input_now())) {
+            case RandomizerScreen::Result::reroll: randomizer.set_seed(RandomizerScreen::random_seed()); break;
+            case RandomizerScreen::Result::open_folder: {
+                std::error_code error;
+                std::filesystem::create_directories(production_save_folder()/"randomizer",error);
+                try { open_folder(production_save_folder()/"randomizer"); }
+                catch (const std::exception& e) { platform.show_notice(UiText::cannot_open_saves,std::string("Cannot open the seeds folder: ")+e.what()); }
+                break;
+            }
+            case RandomizerScreen::Result::start: {
+                const auto settings=randomizer.settings();
+                remember_randomizer_settings(settings);
+                return LauncherChoice{load_session_roms(primary_rom(list),list,state.preference(),false,platform.sound_rom,
+                                                        load_translation(production_save_folder())),settings};
+            }
+            case RandomizerScreen::Result::back: screen=start_screen(StartAction::randomizer); break;
+            case RandomizerScreen::Result::none: break;
+            }
+        } else if (translation.visible) {
             translation.update(start_input_now(),platform,state);
             apply_language();
             if (!translation.visible) {
@@ -342,8 +400,9 @@ std::optional<SessionRoms> run_launcher(std::optional<Display>& display,Language
             // Back on the start screen it waits for a neutral input again, with the cursor on CONTROLS.
             if (!controls.visible()) screen=start_screen(StartAction::controls);
         } else switch (setup_action==StartAction::none ? screen.update(start_input_now(),now()) : setup_action) {
-        case StartAction::play: return load_session_roms(primary_rom(list),list,state.preference(),false,platform.sound_rom,
-                                                        load_translation(production_save_folder()));
+        case StartAction::play: return LauncherChoice{load_session_roms(primary_rom(list),list,state.preference(),false,platform.sound_rom,
+                                                        load_translation(production_save_folder())),std::nullopt};
+        case StartAction::randomizer: randomizer.open(remembered_randomizer_settings(),platform.show_folder); break;
         case StartAction::quit: return {};
         case StartAction::choose: {
             // The new screen waits for a neutral input again, with the cursor
@@ -364,7 +423,8 @@ std::optional<SessionRoms> run_launcher(std::optional<Display>& display,Language
         case StartAction::none: break;
         }
         if (!(SDL_GetWindowFlags(window)&SDL_WINDOW_MINIMIZED)) {
-            if (translation.visible) translation.render(pixels,state);
+            if (randomizer.visible()) randomizer.render(pixels,platform.language,randomizer.has_seed() && randomizer_save_exists(randomizer.settings()));
+            else if (translation.visible) translation.render(pixels,state);
             else if(languages.visible())languages.render(pixels,platform.language);
             else if (controls.visible()) controls.render(pixels,*font,platform.language);
             else screen.render(pixels,platform.language,state.preference());
