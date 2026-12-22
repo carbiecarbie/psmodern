@@ -20,6 +20,8 @@ struct WindowState {
         return rows ? rows->visible() : has(w);
     }
     bool menu_motion_visible() const { return menus_.visible(); }
+    // Whether an open native list or message holds this name-table cell.
+    bool covers(const Cartridge& cart,unsigned cell) const;
     void include_early_menu_rows(const WindowState& latest,std::uint64_t completed_cycle);
     unsigned spell_group=0, spell_count=0, spell_row=0;
     unsigned status_member=0, equipment_member=0, item_row=0, action_row=0, shop_row=0;

@@ -31,6 +31,8 @@ public:
     const WindowRows* rows(Window window) const;
     const InventoryRedraw* inventory_redraw() const { return redraw_ ? &*redraw_ : nullptr; }
     bool visible() const;
+    // Whether a window's written rows hold this name-table cell now.
+    bool covers(unsigned cell) const;
     void observe(const Machine& machine,unsigned pc);
     std::bitset<static_cast<unsigned>(Window::count)> include_early_rows(const MenuMotion& latest,
                                                                       std::uint64_t completed_cycle);

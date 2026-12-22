@@ -528,6 +528,30 @@ window and the member picker open, and the cartridge draws the equipment window
 over them (`00:272A`-`00:2736`). Enhanced draws its equipment sheet above the
 item list as well; the drop-item list still opens above a chest spell's list.
 
+**ROM run (Enhanced).** Enhanced learns which rows of the party cards and of
+the battle windows are drawn by comparing the cartridge's screen with the
+layout of each window. The cartridge's own lists overlap those windows: the
+battle item list (`00:3521`) lies over the enemy name and HP windows and the
+last two cards, the battle spell list (`00:3478`) over the first two cards and
+part of the command list, and a message (`00:31D4`) over all four cards.
+Enhanced draws the lists in other places, so it used to take the rows beneath
+them for rows that were gone, and showed windows cut in pieces. It now ignores
+the cells that an open list or message holds, as long as the window beneath
+is also open. The row's other cells still decide, and the
+covered HP and MP come from the game's memory in the same picture. A card is
+kept only for a member the cartridge draws one for: a dead or absent member has
+none (`00:2F16`). In the final battle, which has no enemy HP window, a list does
+not make one appear.
+
+**Maintainer decision (2026-12-21).** A window opened over another in Enhanced
+leaves it whole or covers it whole. The spell list and the battle ally picker
+are never shorter than the command panel beneath them, even with one spell.
+The equipment and status sheets start at the top of the windows they cover, and
+the equipment sheet takes the item list's size when it opens over that list.
+The field spell list follows the same rule: it is never shorter than the field
+menu, the caster's HP and MP cover the "Who?" picker, and the line of help
+covers the party cards.
+
 **Maintainer decision (2026-12-10).** Enhanced otherwise keeps a window or a
 message on the screen for as long as the cartridge does. Two of the cleanups
 above stay as deliberate exceptions:

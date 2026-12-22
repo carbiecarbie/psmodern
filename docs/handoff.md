@@ -1,6 +1,25 @@
 # Session handoff
 
-Last updated: 2026-12-20
+Last updated: 2026-12-21
+
+## Milestone 28 closed
+
+The maintainer accepted [milestone 28](milestone-28-plan.md) on 2026-12-21
+after the play-test and authorized its commit and push to `main`: **Close
+milestone 28 with whole Enhanced windows**. The complete suite (485) and the
+playthrough group (378) passed on its final production build. No next milestone
+was started.
+
+The packaged release 1.12.0 below predates milestone 28 and does not include
+it. The maintainer has not decided whether to publish it as it is.
+
+[The roadmap](roadmap.md) records the next directions: Linux, modded Nintendo
+Switch and mods. The order from 29 on, with Linux first, is a proposal. The
+randomizer stays in its author's fork.
+
+Pull requests 14 (randomizer) and 19 (Linux) are open and have no reply from
+the maintainer. Their CI runs await approval. Both merge into `8ac2d10`
+without conflicts; neither was built or tested here. No message was posted.
 
 ## Release 1.12.0 packaged for review, not published
 

@@ -61,6 +61,15 @@ bool MenuMotion::visible() const {
     return std::ranges::any_of(ranges_,[](const auto& range) { return range.rows && range.rows->visible(); });
 }
 
+bool MenuMotion::covers(unsigned cell) const {
+    cell&=0x3fff;
+    return std::ranges::any_of(ranges_,[&](const auto& range) {
+        if (!range.rows || cell<range.base || (cell-range.base)%64>=range.width) return false;
+        const auto row=(cell-range.base)/64;
+        return row>=range.rows->restored && row<range.rows->drawn;
+    });
+}
+
 std::bitset<static_cast<unsigned>(Window::count)> MenuMotion::include_early_rows(
     const MenuMotion& latest,std::uint64_t completed_cycle) {
     std::bitset<static_cast<unsigned>(Window::count)> appeared;
@@ -70,6 +79,8 @@ std::bitset<static_cast<unsigned>(Window::count)> MenuMotion::include_early_rows
         const auto index=static_cast<unsigned>(menu.kind);
         const auto& incoming=latest.ranges_[index];
         if (incoming.early_picture!=picture) continue;
+        ranges_[index].base=incoming.base;
+        ranges_[index].width=incoming.width;
         auto& shown=ranges_[index].rows;
         appeared.set(index,incoming.early_rows.visible() && (!shown || !shown->visible()));
         if (incoming.early_rows.visible()) shown=incoming.early_rows;

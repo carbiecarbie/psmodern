@@ -405,7 +405,7 @@ bool FrameDriver::render_retro(std::span<std::uint32_t> pixels,const WidePicture
     if (wide) for (int y=0;y<192;++y) for (int x=0;x<8;++x)
         pixels[y*256+x]=rgb((*wide)[y*wide_width+wide_centre_x+x]);
     const retro::Cartridge data(*frame->state.rom,frame->state.ram,retro_shown_.translation);
-    const retro::FieldMotion field(data,frame->window_table,retro_shown_.windows.battle(data));
+    const retro::FieldMotion field(data,frame->window_table,retro_shown_.windows.battle(data),&retro_shown_.windows);
     if (!japanese_caption && !field.visible() && !retro_shown_.windows.paced_dialogue() && !retro_shown_.windows.open.any() &&
         !retro_shown_.windows.field_rows && !retro_shown_.windows.question_rows.visible() &&
         !retro_shown_.windows.stock_rows.visible() && !retro_shown_.windows.money_rows.visible() &&

@@ -1,10 +1,9 @@
 # PSModern - Project Status
 
-**Milestone 27 was completed and accepted on 2026-12-20.** The Radar
-automap can stay beside the dungeon while the party moves. A bright
-edge marks a known wall. An open edge facing the dotted area means
-the next cell is still unknown.
-[Milestone 27 results](milestone-27-plan.md)
+**Milestone 28 was completed and accepted on 2026-12-21.** In the Enhanced
+interface, a window opened over another now leaves it whole or covers it
+whole, in battle and on the field.
+[Milestone 28 results](milestone-28-plan.md)
 
 The latest published release, **1.11.0** (2026-12-20), ships milestone 26
 on Windows x64, Android ARM64 and ARMv7 (signed APK, `versionCode 11100`)
@@ -297,7 +296,8 @@ the [per-recording census](coverage.md).
   game routines, the Android host, the FM sound, the playthrough harness and
   the SMS Power! script imports. Milestone 27 passed independent plan
   and implementation reviews, 485 normal tests and 378 playthrough tests.
-  The maintainer accepted Radar after the Windows play-test.
+  The maintainer accepted Radar after the Windows play-test. Milestone 28
+  passed the same 485 and 378 tests and its Windows play-test.
   The maintainer passed the FM play-test on Windows and the S24. At milestone
   19 the Windows suite passed 438/438 with zero skips in 1,735 seconds, and
   the playthrough group passed 378 of 378 with no skip in 2,409.73 s; at
@@ -377,12 +377,7 @@ the [per-recording census](coverage.md).
   in-play text in French, Spanish, Catalan and German. The fit sweep does
   not cover the motion of the status, equipment, shop and save windows or of
   the Options and Language screens. The system file dialog for
-  importing the ZIP on Windows has not been played. In the Enhanced
-  interface, as in release 1.6.1, the enemy name window shrinks to its top
-  border while the battle item list is open, the first two party cards lose
-  their name row while the battle magic list is open, and the edges of the
-  field menu and of "Who?" show under the status windows
-  ([roadmap](roadmap.md)).
+  importing the ZIP on Windows has not been played.
 - **FM sound limits.** The FM engine runs whenever the Japanese image is
   registered, also while PSG is heard; 4x with FM is measured only on a
   64-bit phone. Switching can sound an already-held note again, and effect

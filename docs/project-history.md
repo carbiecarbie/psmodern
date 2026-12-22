@@ -634,3 +634,13 @@ so unexplored edges no longer look like dead ends. The maintainer accepted
 the correction. All 485 normal and 378 playthrough tests passed.
 Closing commit: **Close milestone 27 with the Radar automap and live dungeon panel**.
 [Milestone 27 results](milestone-27-plan.md)
+
+## Milestone 28 - Enhanced interface polish (2026-12-21)
+
+Enemy windows and party cards no longer lose rows while a list is open, short
+spell lists cover the menu beneath them, and the status and equipment sheets
+cover their parents. The field spell windows, found during the work, follow the
+same rule. The maintainer accepted it after the Windows play-test. All 485
+normal and 378 playthrough tests passed.
+Closing commit: **Close milestone 28 with whole Enhanced windows**.
+[Milestone 28 results](milestone-28-plan.md)

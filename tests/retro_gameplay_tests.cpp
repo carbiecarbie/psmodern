@@ -1494,6 +1494,190 @@ void hovercraft_full_inventory(const LoadedRom& rom,const Machine& base,const st
     s.frame();s.frame();
     check_clean("Hovercraft full-inventory dialogue stayed visible after closing field menu");
 }
+
+// Milestone 28: a window opened over another leaves it whole or covers it
+// whole, on every frame. The cartridge's own lists overlap other windows.
+bool framed(const Scene::Picture& p,int x,int y,int wd,int ht) {
+    const auto line=[&](int i,int j) {
+        const auto pixel=p[j*256+i];
+        return pixel==retro::white || pixel==retro::gold;
+    };
+    for(int i=x+4;i<x+wd-4;++i)if(!line(i,y) || !line(i,y+ht-1))return false;
+    for(int j=y+4;j<y+ht-4;++j)if(!line(x,j) || !line(x+wd-1,j))return false;
+    return true;
+}
+bool only_scenery(const Scene& s,const Scene::Picture& p,int x,int y,int right,int bottom) {
+    const auto& background=s.driver.clean_frame()->background;
+    for(int j=y;j<bottom;++j)for(int i=x;i<right;++i)
+        if(p[j*256+i]!=rgb(background[j*256+i]))return false;
+    return true;
+}
+void whole_cards(const Scene& s,const Scene::Picture& p) {
+    // The cartridge draws no card for a member who is absent or dead.
+    for(unsigned i=0;i<4;++i) {
+        const int x=4+62*int(i);
+        if(!(s.m.peek(0xc400+16*i)&1)) {
+            check(only_scenery(s,p,x,150,x+60,188),"a card appeared for an absent or dead member");
+            continue;
+        }
+        check(framed(p,x,150,60,38),"party card "+std::to_string(i+1)+" was cut");
+        s.label(p,x+54,167,std::to_string(s.m.peek(0xc401+16*i)),retro::white,retro::Align::right);
+        s.label(p,x+54,177,std::to_string(s.m.peek(0xc402+16*i)),retro::white,retro::Align::right);
+    }
+}
+void whole_enemy(const Scene& s,const Scene::Picture& p) {
+    const auto& state=s.driver.clean_frame()->state;
+    const retro::Cartridge data(*state.rom,state.ram);
+    const unsigned count=s.m.peek(0xc2c7);
+    check(framed(p,100,4,94,22),"the enemy name window was cut");
+    s.label(p,107,11,data.enemy_name(),retro::white);
+    check(framed(p,198,4,54,10+9*int(count)),"the enemy HP window was cut");
+    for(unsigned i=0;i<count;++i) {
+        const auto hp=s.m.peek(0xc441+16*i);
+        s.label(p,246,10+9*int(i),std::to_string(hp),hp<=10 ? retro::gold : retro::white,retro::Align::right);
+    }
+}
+void watch(Scene& s,unsigned poll,const std::function<void(const Scene::Picture&)>& inspect,const char* name) {
+    // The last accepted press leaves the previous selector's state behind.
+    for(unsigned settled=0;settled<3;) {
+        s.frame();
+        if(!s.driver.clean_frame())continue;
+        inspect(s.picture(name));
+        settled=s.current_wait()==poll && s.m.peek(0xc268) ? settled+1 : 0;
+    }
+}
+void fill_bag(Machine& m,unsigned count) {
+    put(m,0xc4e2,count);
+    for(unsigned i=0;i<24;++i)put(m,0xc4c0+i,i<count ? 0x21+i%8 : 0);
+}
+void battle_lists(const LoadedRom& rom,const Machine& battle_start,const std::filesystem::path& root,unsigned speed,
+                  unsigned members,unsigned items,unsigned spells,unsigned dead=4) {
+    Scene s(rom,battle_start,root,0,speed,"");
+    seed_party(s.m);
+    put(s.m,0xc4f0,members-1);
+    for(unsigned i=members;i<4;++i)put(s.m,0xc400+16*i,0);
+    if(dead<4) { put(s.m,0xc400+16*dead,0);put(s.m,0xc401+16*dead,0); }
+    put(s.m,0xc402,40);
+    fill_bag(s.m,items);
+    while(s.current_wait()!=0x2d65)s.frame();
+    put(s.m,0xc267,0);
+    put(s.m,0xc40e,spells);
+    put(s.m,0xc40f,spells);
+    s.frame();s.frame();
+    const auto inspect=[&](const Scene::Picture& p) { whole_cards(s,p);whole_enemy(s,p); };
+    inspect(s.picture("battle-list-parents"));
+    const auto command=[&](unsigned row) {
+        check(s.m.peek(0xc26b)==0,"the battle command did not start on its first row");
+        for(unsigned i=0;i<row;++i)s.press({.down=true});
+        s.press({.two=true});
+    };
+    if(items) {
+        command(2);
+        watch(s,0x2daf,inspect,"battle-item-list");
+        s.press({.one=true});
+        watch(s,0x2d65,inspect,"battle-item-list-closing");
+        return;
+    }
+    const auto table=word(s.m,0x10af);
+    unsigned magic=0;
+    while(magic<5 && word(s.m,table+2*magic)!=0x19de)++magic;
+    command(magic);
+    // Nothing of the command panel may show once the list is complete.
+    watch(s,0x2d65,inspect,"battle-spell-list");
+    const auto list=s.picture("battle-spell-list");
+    check(framed(list,4,4,92,72),"the battle spell list is shorter than the command panel");
+    check(only_scenery(s,list,4,76,96,124),"a parent shows below the battle spell list");
+    s.press({.two=true});
+    if(members==1)return; // the cartridge opens no picker for a lone member
+    watch(s,0x2d65,inspect,"battle-ally-picker");
+    const auto picker=s.picture("battle-ally-picker");
+    check(framed(picker,4,4,92,72),"the ally picker is shorter than the command panel");
+    check(only_scenery(s,picker,4,76,96,124),"a parent shows below the ally picker");
+}
+void field_lists(const LoadedRom& rom,const Machine& base,const std::filesystem::path& root,unsigned speed,unsigned items) {
+    Scene s(rom,base,root,0x1be1,speed,"");
+    seed_party(s.m);
+    fill_bag(s.m,items);
+    put(s.m,0xc4c0,4);
+    put(s.m,0xc40a,2);
+    watch(s,0x2d65,[](const auto&) {},"field-list-parents");
+    unsigned uncovered=0;
+    const auto cards=[&](const Scene::Picture& p) {
+        // The item's information covers the cards once the list polls.
+        const auto info=[&](int y,int ht) { return framed(p,4,y,248,ht); };
+        if(!info(136,52) && !info(150,38)) { ++uncovered;whole_cards(s,p); }
+    };
+    s.press({.down=true});s.press({.down=true});s.press({.two=true});
+    watch(s,0x2daf,cards,"field-item-list");
+    if(items>8)s.press({.down=true});
+    s.press({.two=true});
+    watch(s,0x2d65,cards,"field-item-actions");
+    if(speed==1)check(uncovered>5,"the item list never showed the party cards while it opened");
+    s.press({.down=true});s.press({.two=true});
+    watch(s,0x2d65,[](const auto&) {},"field-equip-picker");
+    s.press({.two=true});
+    while(s.current_wait()!=0x2d2a)s.frame();
+    s.frame();s.frame();
+    const auto sheet=s.picture("equipment-over-items");
+    check(framed(sheet,4,4,156,104),"the equipment sheet does not cover the item list");
+    const retro::Cartridge data(*rom.rom,s.m.memory().ram());
+    s.label(sheet,15,35,data.item_name(4),retro::white);
+    for(int x=10;x<150;++x)check(sheet[11*256+x]!=retro::grey,"the item list's heading shows through the sheet");
+}
+void field_sheets(const LoadedRom& rom,const Machine& base,const std::filesystem::path& root,unsigned speed) {
+    Scene s(rom,base,root,0x1be1,speed,"");
+    seed_party(s.m);
+    watch(s,0x2d65,[](const auto&) {},"field-sheet-parents");
+    s.press({.two=true});
+    watch(s,0x2d65,[&](const auto& p) { whole_cards(s,p); },"field-who");
+    s.press({.two=true});
+    while(s.current_wait()!=0x2d2a)s.frame();
+    s.frame();s.frame();
+    const auto p=s.picture("field-status");
+    check(framed(p,4,4,124,96),"the equipment sheet does not cover the field menu");
+    check(framed(p,132,4,120,118),"the status sheet does not cover the member picker");
+    check(only_scenery(s,p,4,100,128,136) && only_scenery(s,p,128,4,132,122),"a parent shows beside the sheets");
+    whole_cards(s,p);
+}
+void field_spells(const LoadedRom& rom,const Machine& base,const std::filesystem::path& root,unsigned speed) {
+    // A field list with one spell must still cover the field menu.
+    Scene s(rom,base,root,0x1be1,speed,"");
+    seed_party(s.m);
+    put(s.m,0xc402,40);put(s.m,0xc40e,1);put(s.m,0xc40f,1);
+    const retro::Cartridge data(*rom.rom,s.m.memory().ram());
+    watch(s,0x2d65,[](const auto&) {},"field-spell-parents");
+    s.press({.down=true});s.press({.two=true});
+    watch(s,0x2d65,[&](const auto& p) { whole_cards(s,p); },"field-spell-who");
+    s.press({.two=true});
+    s.until(0x3478);
+    watch(s,0x2d65,[](const auto&) {},"field-spell-list");
+    const auto list=s.picture("field-spell-list");
+    s.label(list,17,23,data.spell_name(3,0),retro::gold);
+    check(framed(list,4,4,132,61),"the field spell list is shorter than the field menu");
+    check(only_scenery(s,list,4,65,136,150),"the field menu shows below the spell list");
+    check(framed(list,160,4,92,62),"the caster's points do not cover the member picker");
+    check(framed(list,4,150,248,38),"the spell help does not cover the party cards");
+}
+void church_again(const LoadedRom& rom,const Machine& base,const std::filesystem::path& root,unsigned speed) {
+    Scene s(rom,base,root,0x2a85,speed,"");
+    seed_party(s.m);
+    put(s.m,0xc410,0);put(s.m,0xc411,0);put(s.m,0xc2db,7);
+    select_choice(s,0);
+    select_choice(s,1);
+    select_choice(s,0);
+    advance_through_waits(s,[&] { return s.reached(0x2b1b) && s.current_wait()==0x2d65 && s.m.peek(0xc268); });
+    s.frame();s.frame();
+    const retro::Cartridge data(*rom.rom,s.m.memory().ram());
+    // The member revived stays marked under the second question.
+    const auto again=s.picture("church-again");
+    s.label(again,165,33,"\xc2\xb7",retro::cyan);
+    s.label(again,172,33,data.member_name(1),retro::cyan);
+    s.label(again,172,23,data.member_name(0),retro::white);
+    s.press({.two=true});
+    advance_through_waits(s,[&] { return s.m.peek(0xc26e)==3 && s.current_wait()==0x2d65 && s.m.peek(0xc268); });
+    s.frame();s.frame();
+    s.label(s.picture("church-again-who"),172,23,data.member_name(0),retro::gold);
+}
 }
 int main(int argc,char** argv) { try {
     if(argc<3 || !std::filesystem::is_regular_file(argv[1]))return 77;
@@ -1556,6 +1740,22 @@ int main(int argc,char** argv) { try {
         for(bool road:{false,true})run(road ? "pass" : "shop",[&](const auto& path){shops(rom,*field,path,speed,road);});
         for(bool ok:{false,true})run(ok ? "equip" : "refused",[&](const auto& path){equip(rom,*field,path,speed,ok);});
         for(bool battle:{false,true})run(battle ? "battle" : "field",[&](const auto& path){magic(rom,battle ? *battle_start : *field,path,speed,battle);});
+        for(unsigned items:{4u,8u,12u,24u})
+            run(("battle-items-"+std::to_string(items)).c_str(),[&](const auto& path){battle_lists(rom,*battle_start,path,speed,4,items,0);});
+        for(unsigned members:{1u,2u,3u,4u})for(unsigned spells:{1u,5u})
+            run(("battle-spells-"+std::to_string(members)+"-"+std::to_string(spells)).c_str(),
+                [&](const auto& path){battle_lists(rom,*battle_start,path,speed,members,0,spells);});
+        for(unsigned dead:{1u,2u,3u}) {
+            run(("battle-items-dead-"+std::to_string(dead)).c_str(),
+                [&](const auto& path){battle_lists(rom,*battle_start,path,speed,4,12,0,dead);});
+            run(("battle-spells-dead-"+std::to_string(dead)).c_str(),
+                [&](const auto& path){battle_lists(rom,*battle_start,path,speed,4,0,1,dead);});
+        }
+        for(unsigned items:{4u,12u})
+            run(("field-items-"+std::to_string(items)).c_str(),[&](const auto& path){field_lists(rom,*field,path,speed,items);});
+        run("field-sheets",[&](const auto& path){field_sheets(rom,*field,path,speed);});
+        run("field-spells",[&](const auto& path){field_spells(rom,*field,path,speed);});
+        run("church-again",[&](const auto& path){church_again(rom,*field,path,speed);});
         run("story",[&](const auto& path){story(rom,*field,path,speed);});
     }
     if(failed)return 1;

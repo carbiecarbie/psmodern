@@ -320,9 +320,11 @@ private:
             field_rows(field.actor_rows,4,edges,paint);
         } else paint(*this);
     }
+    // A list that opens over the command panel is never shorter than it.
+    int commands_height(bool fight) const { return (fight ? 72 : 61)+5*(menu_step()-10); }
     void commands(bool fight) const {
         const int step=menu_step();
-        const int height=(fight ? 72 : 61)+5*(step-10);
+        const int height=commands_height(fight);
         const auto paint=[&](const Screen& layer) {
             layer.panel(4, 4, 74, height);
             if (fight && (!field.active || field.actor_member)) {
@@ -401,6 +403,8 @@ private:
         }
         return need;
     }
+    // One line of help: above the party cards in battle, over them elsewhere.
+    void help_panel() const { panel(4, battle ? 124 : 150, 248, battle ? 22 : 38); }
     bool costs_in_help() const {
         if (!cart.translation()) return false;
         for (unsigned g=0;g<3;++g) if (battle_list_need(g,true)>92) return true;
@@ -419,8 +423,9 @@ private:
         const bool asking = spell_asking();
         const bool active = !targeting() && !w.show(Window::items) && !asking;
         const int step = battle ? menu_step() : 11;
-        list_motion(Window::magic,4,22+int(count)*step,2,23,step,count,[&](const Screen& layer) {
-            layer.panel(4, 4, wd, 22 + static_cast<int>(count) * step);
+        const int height=std::max(commands_height(battle),22+static_cast<int>(count)*step);
+        list_motion(Window::magic,4,height,2,23,step,count,[&](const Screen& layer) {
+            layer.panel(4, 4, wd, height);
             auto heading = cart.member_name(caster);
             if (!battle) heading += " · " + native_row(0x36f0, 6, 1);
             layer.label(10, 10, heading, gold);
@@ -440,16 +445,20 @@ private:
             }
         });
         if (!battle && ready(Window::magic) && !w.show(Window::items)) {
-            panel(140, 4, 84, 30);
-            label(146, 10, hp(), grey);
-            value(218, 10, to_string(stat(caster, 1)) + "/" + to_string(stat(caster, 6)));
-            label(146, 21, mp(), grey);
-            value(218, 21, to_string(stat(caster, 2)) + "/" + to_string(stat(caster, 7)), cyan);
+            // The caster's points cover the member picker that chose them. A
+            // recipient picker takes over from its own top edge down.
+            const int points_height=!w.show(Window::member) ? 30 :
+                targeting() ? recipient_top-4 : 22+10*static_cast<int>(party_size);
+            panel(160, 4, 92, points_height);
+            label(166, 10, hp(), grey);
+            value(246, 10, to_string(stat(caster, 1)) + "/" + to_string(stat(caster, 6)));
+            label(166, 21, mp(), grey);
+            value(246, 21, to_string(stat(caster, 2)) + "/" + to_string(stat(caster, 7)), cyan);
         }
         if (count && active && page.lines.empty() && has_selector(Window::magic)) {
             const auto id = cart.spell_id(w.spell_group, spell_row());
-            panel(4, battle ? 124 : 158, 248, battle ? 22 : 30);
-            label(12, battle ? 131 : 169, spell_help(id, lang, battle ? SpellScene::battle : SpellScene::field));
+            help_panel();
+            label(12, battle ? 131 : 165, spell_help(id, lang, battle ? SpellScene::battle : SpellScene::field));
             if (help_costs) value(246, 131, to_string(cart.spell_cost(id)) + " " + std::string(mp()), cyan);
         }
     }
@@ -460,13 +469,17 @@ private:
         return local(PlayText::slot_shield);
     }
     void status() const {
+        // Both sheets start at the top of the windows they cover: the field
+        // menu, the member picker or, when equipping, the item list.
         if (w.show(Window::equipment)) {
-            animate(Window::equipment,14,96,[&](const Screen& layer) {
-                layer.panel(4, 14, 124, 96);
-                layer.label(11, 21, native_row(0x3766, 5, 1), gold);
-                divider(layer.px, 10, 30, 112);
+            const bool over_items=w.show(Window::items);
+            const int wd=over_items ? field_items_width : 124, ht=over_items ? items_height() : 96;
+            animate(Window::equipment,4,ht,[&](const Screen& layer) {
+                layer.panel(4, 4, wd, ht);
+                layer.label(11, 11, native_row(0x3766, 5, 1), gold);
+                divider(layer.px, 10, 20, wd - 12);
                 for (unsigned i = 0; i < 3; ++i) {
-                    const int y = 35 + 24 * static_cast<int>(i);
+                    const int y = 25 + 24 * static_cast<int>(i);
                     layer.label(11, y, slot_label(i), grey);
                     layer.label(15, y + menu_step(), cart.item_name(stat(w.equipment_member, 10 + i)));
                 }
@@ -474,11 +487,11 @@ private:
         }
         if (w.show(Window::status)) {
             const auto m = w.status_member;
-            animate(Window::status,14,118,[&](const Screen& layer) {
-                layer.panel(132, 14, 120, 118);
-                layer.label(139, 21, cart.member_name(m), gold);
-                layer.value(245, 21, std::string(local(PlayText::level)) + to_string(stat(m, 5)));
-                divider(layer.px, 138, 30, 108);
+            animate(Window::status,4,118,[&](const Screen& layer) {
+                layer.panel(132, 4, 120, 118);
+                layer.label(139, 11, cart.member_name(m), gold);
+                layer.value(245, 11, std::string(local(PlayText::level)) + to_string(stat(m, 5)));
+                divider(layer.px, 138, 20, 108);
                 const std::array<std::string_view, 7> names{hp(), mp(), attack(), defense(), local(PlayText::exp),
                                                             local(PlayText::next), local(PlayText::meseta)};
                 const auto next = cart.next_experience(m);
@@ -488,7 +501,7 @@ private:
                     to_string(stat(m, 8)), to_string(stat(m, 9)), to_string(cart.word(0xc403 + 16 * m)),
                     next ? to_string(*next) : "—", to_string(cart.word(0xc4e0))};
                 for (unsigned i = 0; i < names.size(); ++i) {
-                    const int y = 36 + static_cast<int>(i) * 13 + (i >= 4 ? 3 : 0);
+                    const int y = 26 + static_cast<int>(i) * 13 + (i >= 4 ? 3 : 0);
                     if (i == 4) divider(layer.px, 138, y - 4, 108);
                     layer.label(139, y, names[i], i == 5 ? cyan : grey);
                     layer.value(245, y, values[i], i == 5 ? cyan : white);
@@ -547,14 +560,16 @@ private:
                 if (const auto id=redraw->previous_items[i]) wd=std::max(wd,20+text_width(cart.item_name(id)));
         return wd;
     }
+    static constexpr int field_items_width=156, recipient_top=40;
+    int items_height() const { return menu_step()==11 ? 110 : 104; }
     void inventory() const {
         const unsigned count = std::min(24u, cart.byte(0xc4e2));
         const unsigned first = std::min(16u, cart.byte(0xc299));
         const auto* redraw=w.inventory_redraw();
         const bool main = !w.show(Window::actions) && !targeting();
         const bool page_focus = !redraw && count > 8 && !cursor && main && has_selector(Window::items);
-        const int wd=battle ? battle_items_width() : 156;
-        const int step=menu_step(), top=step==11 ? 22 : 23, height=step==11 ? 110 : 104;
+        const int wd=battle ? battle_items_width() : field_items_width;
+        const int step=menu_step(), top=step==11 ? 22 : 23, height=items_height();
         const int heading=top-13;
         list_motion(Window::items,4,height,count>8 ? 5 : 3,top,step,8,[&](const Screen& layer) {
             layer.panel(4, 4, wd, height);
@@ -595,8 +610,8 @@ private:
         if (redraw || !page.lines.empty() || !ready(Window::items) || !ready(Window::actions) ||
             !ready(Window::member) || !ready(Window::battle_member)) return;
         if (page_focus) {
-            panel(4, battle ? 124 : 158, 248, battle ? 22 : 30);
-            label(12, battle ? 131 : 169, local(PlayText::page_hint));
+            help_panel();
+            label(12, battle ? 131 : 165, local(PlayText::page_hint));
             return;
         }
         if (!item_id()) return;
@@ -699,7 +714,7 @@ private:
         }
         const int x = battle ? 4 : 160;
         const bool spell_recipient=foreground && w.show(Window::magic);
-        const int y = !battle && spell_recipient ? 40 : 4;
+        const int y = !battle && spell_recipient ? recipient_top : 4;
         // A spell heading whose name and cost do not fit on one row puts the
         // cost on a second row; the picker grows one row taller.
         const auto index = std::min(w.spell_row, 4u);
@@ -707,13 +722,18 @@ private:
         const auto cost=spell_recipient ? to_string(cart.spell_cost(cart.spell_id(w.spell_group, index))) +
             " " + std::string(mp()) : std::string{};
         const int extra=spell_recipient && cart.translation() && text_width(spell)+text_width(cost)+15>92 ? 11 : 0;
-        list_motion(picker,y,22+extra+10*int(party_size),1,y+19+extra,10,party_size,[&](const Screen& layer) {
-            layer.panel(x, y, 92, 22 + extra + 10 * static_cast<int>(party_size));
+        const int needed=22+extra+10*static_cast<int>(party_size);
+        // In battle the picker covers the spell list, whose translated names
+        // can make it wider, and the command panel under it.
+        const int height=battle ? std::max(commands_height(true),needed) : needed;
+        const int wd=battle && spell_recipient ? battle_magic_width() : 92;
+        list_motion(picker,y,height,1,y+19+extra,10,party_size,[&](const Screen& layer) {
+            layer.panel(x, y, wd, height);
             if (spell_recipient) {
                 layer.label(x + 6, y + 6, spell, cyan);
-                layer.value(x + 86, y + 6 + extra, cost, cyan);
+                layer.value(x + wd - 6, y + 6 + extra, cost, cyan);
             } else layer.label(x + 6, y + 6, local(PlayText::who), grey);
-            divider(layer.px, x + 5, y + 15 + extra, 82);
+            divider(layer.px, x + 5, y + 15 + extra, wd - 10);
             for (unsigned i = 0; i < party_size; ++i) {
                 const int line = y + 19 + extra + static_cast<int>(i) * 10;
                 layer.marked(x+5,line,marks(i),!asked);
