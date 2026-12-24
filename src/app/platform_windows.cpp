@@ -34,7 +34,7 @@ void fetch_translation(TranslationDownload& download) {
         if (!InternetSetOptionW(session.get(),option,&timeout,sizeof(timeout))) fail("Setting HTTPS timeout");
     constexpr DWORD flags=INTERNET_FLAG_RELOAD|INTERNET_FLAG_NO_CACHE_WRITE|INTERNET_FLAG_NO_COOKIES|
         INTERNET_FLAG_NO_AUTH|INTERNET_FLAG_NO_UI|INTERNET_FLAG_NO_AUTO_REDIRECT;
-    Handle request(InternetOpenUrlA(session.get(),translation_source_url,nullptr,0,flags,0),InternetCloseHandle);
+    Handle request(InternetOpenUrlA(session.get(),download.url,nullptr,0,flags,0),InternetCloseHandle);
     if (!request) fail("Downloading translation");
     DWORD status=0,size=sizeof(status);
     if (!HttpQueryInfoW(request.get(),HTTP_QUERY_STATUS_CODE|HTTP_QUERY_FLAG_NUMBER,&status,&size,nullptr))
@@ -114,11 +114,11 @@ static std::optional<std::filesystem::path> pick_file(SDL_Window* owner,Language
     std::vector<wchar_t> name(32768,L'\0');
     OPENFILENAMEW dialog{};
     dialog.lStructSize=sizeof dialog; dialog.hwndOwner=parent;
-    dialog.lpstrFilter=translation ? L"SMS Power! v2.6.1 (*.zip)\0*.zip\0" : language==Language::portuguese ?
+    dialog.lpstrFilter=translation ? L"SMS Power! v2.6.1 / v2.7 (*.zip)\0*.zip\0" : language==Language::portuguese ?
         L"ROM de Master System (*.sms)\0*.sms\0Todos os arquivos (*.*)\0*.*\0" :
         L"Master System ROM (*.sms)\0*.sms\0All files (*.*)\0*.*\0";
     dialog.nFilterIndex=1; dialog.lpstrFile=name.data(); dialog.nMaxFile=static_cast<DWORD>(name.size());
-    const auto title=translation ? std::string_view("SMS Power! v2.6.1 - Source code (zip)") : ui_text(UiText::rom_dialog_title,language);
+    const auto title=translation ? std::string_view("SMS Power! v2.6.1 / v2.7 - Source code (zip)") : ui_text(UiText::rom_dialog_title,language);
     const std::wstring wide_title(title.begin(),title.end());
     dialog.lpstrTitle=wide_title.c_str();
     dialog.Flags=OFN_FILEMUSTEXIST|OFN_PATHMUSTEXIST|OFN_NOCHANGEDIR|OFN_EXPLORER;

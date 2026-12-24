@@ -88,6 +88,13 @@ void battle(const std::vector<std::uint8_t>& rom, Language language) {
     f.ink(246, 73, "28", white, Align::right);
     check(f.pixels[75 * width + 50] == white && f.pixels[76 * width + 50] == scene, "five-spell box height");
     check(f.pixels[10 * width + 96] == scene && f.pixels[10 * width + 99] == scene, "gap before enemy name");
+    f.state.spell_count = 1;
+    f.open(Window::commands);
+    f.draw();
+    check(f.pixels[75 * width + 50] == white && f.pixels[76 * width + 50] == scene &&
+          f.pixels[60 * width + 50] == black, "a one-spell list must cover the command panel");
+    f.state.open.reset(static_cast<unsigned>(Window::commands));
+    f.state.spell_count = 5;
     f.page = {{"ONE", "TWO"}, true, false};
     f.draw();
     f.ink(11, 121, "ONE", white);
@@ -381,8 +388,9 @@ void equipment_over_item_list(const std::vector<std::uint8_t>& rom, Language lan
     f.open(Window::equipment);
     f.state.equipping=true;
     f.draw();
-    f.ink(11,35,play_text(PlayText::slot_weapon,play_language(language)),grey);
-    f.ink(15,45,f.cart.item_name(1),white);
+    f.ink(11,25,play_text(PlayText::slot_weapon,play_language(language)),grey);
+    f.ink(15,35,f.cart.item_name(1),white);
+    check(f.pixels[107*width+80]==white && f.pixels[50*width+159]==white,"the equipment sheet does not cover the item list");
     check(f.pixels[80*width+164]==white,"the equip picker left its place beside the item list");
 }
 
@@ -501,9 +509,9 @@ void status_and_menus(const std::vector<std::uint8_t>& rom, RomVersion, Language
     f.open(Window::status);
     f.at(0xc405) = 30;
     f.draw();
-    f.ink(245, 21, br ? "NV 30" : "LV 30", white, Align::right);
-    f.ink(139, 104, br ? "PRÓX." : "NEXT", cyan);
-    f.ink(245, 104, "—", cyan, Align::right);
+    f.ink(245, 11, br ? "NV 30" : "LV 30", white, Align::right);
+    f.ink(139, 94, br ? "PRÓX." : "NEXT", cyan);
+    f.ink(245, 94, "—", cyan, Align::right);
     f.state.open.reset();
     f.open(Window::member);
     f.open(Window::magic);
@@ -511,7 +519,15 @@ void status_and_menus(const std::vector<std::uint8_t>& rom, RomVersion, Language
     f.state.spell_group = 3;
     f.draw();
     f.ink(17, 23, f.cart.spell_name(3, 0), gold);
-    f.ink(218, 21, "12/24", cyan, Align::right);
+    f.ink(246, 21, "12/24", cyan, Align::right);
+    check(f.pixels[65*width+200]==white && f.pixels[40*width+200]==black,"the caster's points do not cover the member picker");
+    check(f.pixels[64*width+80]==white && f.pixels[65*width+80]==scene,"the field spell list height");
+    check(f.pixels[150*width+200]==white,"the spell help does not cover the party cards");
+    f.open(Window::field);
+    f.open(Window::battle_member);
+    f.draw();
+    check(f.pixels[39*width+200]==white && f.pixels[40*width+200]==white && f.pixels[101*width+200]==white,
+          "the recipient picker leaves a gap under the caster's points");
     f.state.open.reset();
     f.open(Window::choice);
     f.page = {{"A","B","C","D"}, true, false};
@@ -519,6 +535,21 @@ void status_and_menus(const std::vector<std::uint8_t>& rom, RomVersion, Language
     f.ink(199, 85, f.cart.tile_row(f.cart.word(0x3a33) + 50, 6, 18), white);
     f.ink(12, 124, "A", white);
 }
+void dated_slots(const std::vector<std::uint8_t>& rom) {
+    for (unsigned i=0;i<play_language_count;++i) {
+        Frame f(rom,Language::english);
+        f.play=static_cast<PlayLanguage>(i);
+        f.open(Window::saves);
+        f.state.save_names.fill("WWWWW");
+        f.state.save_times.fill("2026-08-28 20:08");
+        f.draw();
+        for (unsigned j=0;j<5;++j) {
+            f.ink(93,11+j*11,std::to_string(j+1)+"  WWWWW",j ? white : gold);
+            f.ink(237,11+j*11,f.state.save_times[j],j ? grey : gold,Align::right);
+        }
+    }
+}
+
 // Each in-play language draws its own short labels (milestone 23, decision
 // 8): the status window and the shop's money window.
 void play_languages(const std::vector<std::uint8_t>& rom) {
@@ -534,12 +565,12 @@ void play_languages(const std::vector<std::uint8_t>& rom) {
         f.open(Window::status);
         f.at(0xc405) = 30;
         f.draw();
-        f.ink(245, 21, local(PlayText::level) + "30", white, Align::right);
+        f.ink(245, 11, local(PlayText::level) + "30", white, Align::right);
         const std::array names{PlayText::hp, PlayText::mp, PlayText::attack, PlayText::def,
                                PlayText::exp, PlayText::next, PlayText::meseta};
         for (unsigned row = 0; row < names.size(); ++row)
-            f.ink(139, 36 + int(row) * 13 + (row >= 4 ? 3 : 0), local(names[row]), row == 5 ? cyan : grey);
-        f.ink(11, 35, local(PlayText::slot_weapon), grey);
+            f.ink(139, 26 + int(row) * 13 + (row >= 4 ? 3 : 0), local(names[row]), row == 5 ? cyan : grey);
+        f.ink(11, 25, local(PlayText::slot_weapon), grey);
         f.state.open.reset();
         f.at(0xc4e2) = 18;
         f.open(Window::shop);
@@ -572,6 +603,7 @@ int main(int argc, char** argv) {
         questions_over_their_parents(rom,language);
         status_spell_columns(rom,language);
         status_and_menus(rom, source, language);
+        dated_slots(rom);
         play_languages(rom);
     } catch (const std::exception& e) {
         std::cerr << e.what() << '\n';

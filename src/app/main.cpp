@@ -281,7 +281,7 @@ int play(const SessionRoms& session,Display* launcher_display,const std::optiona
                 if (const auto down=pad_is(Action::speed)) speed_events.push_back({false,*down});
                 if (key_is(Action::options)==true || pad_is(Action::options)==true) options_pressed=true;
                 if ((key_is(Action::power)==true || pad_is(Action::power)==true) && !recorder && !driver.menu_active() &&
-                    !controls_screen.visible()) {
+                    !driver.menu_pending() && !controls_screen.visible()) {
                     report_save(driver.power_cycle());
                     report_save(language_file.retry(),UiText::language_durability);
                     chosen_speed=1; speed_indicator.hide();
@@ -436,6 +436,8 @@ int play(const SessionRoms& session,Display* launcher_display,const std::optiona
                     stopped=error.what();
                     break;
                 }
+                // The frame ended before the menu could open: hold the newest picture behind it.
+                if(driver.menu_pending())capture_menu_background();
                 report_slow(driver.menu_active() ? "menu-frame" : "game-frame",began,frames+1);
                 if(recorder) recorder->add(input);
                 ++frames; report_save(output.save_error);
@@ -475,7 +477,7 @@ int play(const SessionRoms& session,Display* launcher_display,const std::optiona
             const auto& b=controller.bindings();
             const auto speed_hint=hint(b,Action::speed),options_hint=hint(b,Action::options),map_hint=hint(b,Action::map);
             const auto current_title=base_title(b)+" - "+std::string(ui_text(UiText::encounters,language))+" "+std::to_string(effective.encounter_percent)+
-                "% - "+std::string(ui_text(UiText::experience_meseta,language))+" "+std::to_string(effective.experience_percent)+"%"+
+                "% - EXP "+std::to_string(effective.experience_percent)+"% - MESETA "+std::to_string(game::meseta_rate(effective))+"%"+
                 (driver.options_pending() ? " - "+std::string(ui_text(UiText::changes_waiting,language)) : "")+
                 " - "+std::string(ui_text(UiText::speed,language))+" "+std::to_string(clock.speed())+"X"+(speed_hint.empty() ? "" : " ("+speed_hint+")")+
                 (options_hint.empty() ? "" : " - "+std::string(ui_text(UiText::options,language))+": "+options_hint)+
@@ -495,6 +497,10 @@ int play(const SessionRoms& session,Display* launcher_display,const std::optiona
                     if (retro_menu_background.empty()) centre_pixels(pixels,menu_background,wide);
                     else std::copy(retro_menu_background.begin(),retro_menu_background.end(),pixels.begin());
                 } else if (!driver.render_retro(pixels,wide)) centre_pixels(pixels,driver.machine().picture(),wide);
+                auto map_key=map_hint.substr(0,map_hint.find(" / "));
+#ifdef __ANDROID__
+                if(mobile.map_button_visible())map_key=ui_text(UiText::map,language);
+#endif
                 if(languages.visible())languages.render(pixels,language);
                 else if(controls_screen.visible())controls_screen.render(pixels,font,language);
                 else if(menu.visible()) {
@@ -503,7 +509,7 @@ int play(const SessionRoms& session,Display* launcher_display,const std::optiona
                     menu.render(pixels,language);
                 }
                 else if(map_screen.visible()) {
-                    if(driver.map_view())render_automap(pixels,font,*driver.map_view(),language);
+                    if(driver.map_view())render_automap(pixels,font,*driver.map_view(),language,map_key);
                 }
                 // The frame clock keeps producing pictures without input, so
                 // the first redraw at or after expiry omits the indicator.
@@ -511,11 +517,28 @@ int play(const SessionRoms& session,Display* launcher_display,const std::optiona
                     for(int y=2;y<12;++y) for(int x=234;x<254;++x) pixels[y*256+x]=0xff000000;
                     font.text(pixels,236,3,label,0xffffffff);
                 }
-                // The overlays stay 256 wide in the centre; the bands go round them.
-                upload_bands(display,wide);
-                const auto centre=centre_rect(display);
-                sdl_check(SDL_UpdateTexture(display.texture.get(),&centre,pixels.data(),256*sizeof(std::uint32_t))==0,"Uploading picture");
-                capture_crt_centre(display,pixels);
+                int columns=0;
+                if(display.wide_canvas() && driver.automap_option().value==AutomapMode::side) {
+#ifdef __ANDROID__
+                    if(mobile.panel_fits())columns=wide_width;
+#else
+                    int w,h;
+                    sdl_check(SDL_GetRendererOutputSize(display.renderer.get(),&w,&h)==0,"Reading map area");
+                    if(w>=wide_min_columns && h>=picture_height)columns=wide_columns(w,h);
+#endif
+                }
+                const auto side=columns ? driver.side_map() : std::nullopt;
+                if(side) {
+                    display.bands.resize(wide_width*picture_height);
+                    render_side_map(display.bands,pixels,*side,columns,language,map_key,map_screen.visible());
+                    sdl_check(SDL_UpdateTexture(display.texture.get(),nullptr,display.bands.data(),
+                        wide_width*sizeof(std::uint32_t))==0,"Uploading dungeon and map");
+                } else {
+                    upload_bands(display,wide);
+                    const auto centre=centre_rect(display);
+                    sdl_check(SDL_UpdateTexture(display.texture.get(),&centre,pixels.data(),256*sizeof(std::uint32_t))==0,"Uploading picture");
+                    capture_crt_centre(display,pixels);
+                }
                 const auto began=now();
 #ifdef __ANDROID__
                 mobile.present(language,clock.speed());

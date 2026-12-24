@@ -5,8 +5,9 @@
 PSModern statically links the reader from miniz 3.0.2 under the MIT license.
 The source is pinned to `293d4db1b7d0ffee9756d035b9ac6f7431ef8492` in
 `third_party/miniz`. Compression, ZIP writing, stdio and the zlib-compatible
-API are disabled. The game accepts the player's v2.6.1 source archive and
-verifies the inflated translation members before importing its eight scripts.
+API are disabled. The game verifies the size and SHA-256 of the inflated
+members of the player's source ZIP. It imports eight scripts from v2.6.1
+and only Brazilian Portuguese from v2.7.
 
 ## Toolchain
 
@@ -221,8 +222,10 @@ builds it and the `psmodern` target with the C++ runtime linked statically,
 checks `--version`, that the program links nothing beyond glibc and every SDL
 backend is loadable, and reports the newest glibc symbol version it needs. It
 then builds `PSModern-<version>-linux-x86_64.AppImage` with appimagetool 1.9.1
-(`PSMODERN_APPIMAGETOOL=<path>` uses a local one,
-`PSMODERN_APPIMAGETOOL_SHA256` checks the download) and writes it beside
+(the download is checked against SHA-256
+`ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0`,
+`PSMODERN_APPIMAGETOOL_SHA256` overrides it and `PSMODERN_APPIMAGETOOL=<path>`
+uses a local one unchecked) and writes it beside
 `PSModern-<version>-linux-x86_64.tar.gz`, which holds the AppImage,
 `LICENSE.txt`, `README.txt` (`tools/release/README-Linux.txt`),
 `THIRD-PARTY.txt`, `recomplauncher.json` and `licenses/`. The AppImage carries

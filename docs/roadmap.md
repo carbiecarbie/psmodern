@@ -2,10 +2,10 @@
 
 **First approved by the maintainer on 2026-11-09; reorganized and re-decided
 with the maintainer on 2026-11-13; milestones 10 to 14 renumbered on
-2026-11-14.** It orders the stages of
+2026-11-14; milestones after 27 discussed on 2026-12-21.** It orders the stages of
 [design](design.md) section 8 and names what each needs; it starts nothing.
 The maintainer starts each milestone explicitly, and each gets its own plan.
-It was last revised when milestone 25 closed on 2026-12-08.
+Last revised on 2026-12-21.
 
 ## Done so far
 
@@ -36,6 +36,9 @@ It was last revised when milestone 25 closed on 2026-12-08.
 | [23](milestone-23-plan.md) | Import of the SMS Power! v2.6.1 French, French with added lore, Brazilian Portuguese, Spanish, Catalan and German scripts, with seventeen new letters, a scrolling Language list and the Enhanced interface's own text in each language |
 | [24](milestone-24-plan.md) | RPG-style Options, setup, start screen and SMS Power! installer, with a shared language picker and explicit Apply and Save actions |
 | [25](milestone-25-plan.md) | Original Japanese game text and kana in Enhanced windows on US Rev-A, read from the player's Japanese cartridge dump |
+| [26](milestone-26-plan.md) | Independent battle EXP and meseta rates and last save times in Enhanced windows |
+| [27](milestone-27-plan.md) | Radar dungeon map with an optional live side panel and open edges at unexplored cells |
+| [28](milestone-28-plan.md) | Enhanced windows that stay whole, or are fully covered, while lists and sheets open over them |
 
 Releases: 0.1.0 (start screen, 2026-11-11), 0.2.0 (adds the automap,
 2026-11-12), 0.3.0 (adds the changeable controls, 2026-11-13), 0.4.0
@@ -69,20 +72,30 @@ Release 1.10.1 fixes stuck Enhanced windows and overlapping chest menus (issue #
 Windows, Android and macOS (2026-12-08).
 Release 1.10.2 fixes Enhanced windows and dialogue defects found in a lifecycle
 audit on Windows, Android and macOS (2026-12-10).
+Release 1.11.0 ships independent battle reward rates and Enhanced save times
+on Windows, Android and macOS (2026-12-20).
 
 ## Next milestones
 
-Milestones 1 through 17 and 19 through 25 are complete. Milestone 18 was withdrawn.
+Milestones 1 through 17 and 19 through 28 are complete. Milestone 18 was withdrawn.
 
-Candidates left by milestone 23, none decided:
+The maintainer chose these directions on 2026-12-21. Their order is a
+proposal, and none has started.
+
+| Milestone | Goal |
+| --- | --- |
+| 29 - Linux | Review and integrate the community port ([pull request 19](https://github.com/carbiecarbie/psmodern/pull/19)): platform layer, AppImage and CI. It changes no game code |
+| 30 - Modded Nintendo Switch | A homebrew build for consoles that already run homebrew. Starts with a feasibility study |
+| 31 - Mods | A patch format applied to the session's copy of the player's ROM, so that mods ship no SEGA data. Needs a design first |
+
+**Questions for milestone 30's study:** the toolchain and SDL2 support, speed
+with FM on, save location, choosing the ROM without a desktop file dialog,
+and what can be tested without the maintainer's console.
+
+Candidate left by milestone 23, not decided:
 
 - **A native-speaker review** of PSModern's own in-play text in French,
   Spanish, Catalan and German, which the project wrote itself.
-- **Three Enhanced-interface oddities** that release 1.6.1 already had:
-  the enemy name window is reduced to its top border while the battle item
-  list is open; the first two party cards lose their name row while the
-  battle magic list is open; the edges of the field menu and of "Who?" show
-  under the status windows.
 
 Candidates left by issue 15 (2026-12-07, after the 16:10 widescreen fit), none
 decided:
@@ -112,13 +125,9 @@ Candidates left by milestone 19, none decided and none needing a release:
 
 ## Longer-term direction
 
-- A native Linux build stays deferred. The Windows release ran under Wine.
-
-- **Easier modding.** Requested by the maintainer on 2026-11-11 as a
-  direction, with no design yet and no milestone. A first step could be a
-  patch format applied to the player's ROM at run time, so that mods ship no
-  SEGA data; later, tables such as enemy stats or prices could move to
-  editable files. Text changes become practical after milestone 9, and
+- **Easier modding, beyond milestone 31.** Requested by the maintainer on
+  2026-11-11. After the patch format, tables such as enemy stats or prices
+  could move to editable files. Text changes become practical after milestone 9, and
   changes anywhere in the game now that the Z80 is gone (milestone 14).
 
 ## Decided against
@@ -133,6 +142,12 @@ Recorded so that they are not raised again without a new reason.
   current floor only.
 - **Keeping an unusable map file under its own name** (2026-11-13): the
   `.automap.bak` behaviour stays.
+- **Integrating the randomizer** (2026-12-21): the work in
+  [pull request 14](https://github.com/carbiecarbie/psmodern/pull/14) stays in
+  its author's fork, with the convenience options it carries.
+- **Showing map secrets early** (2026-12-21): whole floors, fake walls and
+  pitfalls still appear on the automap only after discovery, as decided at
+  milestone 7.
 - **Television pixel shape** (2026-11-24): the picture keeps square pixels.
   [Milestone 18](milestone-18-plan.md) was withdrawn before any code: an
   eighth Options row needs a scrolling list, and the 8/7 stretch blends

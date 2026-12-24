@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/translation_pack.h"
 #include "app/translation_grammar.h"
+#include "app/translation_manifest.h"
 #include "app/retro_font.h"
 #include <algorithm>
 #include <cctype>
@@ -507,9 +508,7 @@ std::string TranslationName::text(std::uint8_t mask) const {
     return out;
 }
 const TranslationVariant* TranslationPack::script(ScriptId id) const {
-    if (id==ScriptId::en) return &edited;
-    if (id==ScriptId::literal) return &literal;
-    const auto& slot=added[static_cast<std::size_t>(id)-2];
+    const auto& slot=variants[static_cast<std::size_t>(id)];
     return slot ? &*slot : nullptr;
 }
 unsigned ending_cut_words(ScriptId script,unsigned record) {
@@ -523,7 +522,15 @@ unsigned ending_cut_words(ScriptId script,unsigned record) {
     }
 }
 TranslationPack parse_translation(const TranslationMembers& members) {
-    TranslationPack pack{variant(members,ScriptId::en),variant(members,ScriptId::literal),{}};
+    TranslationPack pack;
+    if (members.size()==std::size(manifest::brazil) &&
+        std::ranges::all_of(manifest::brazil,[&](const auto& entry){return members.contains(entry.name);})) {
+        pack.variants[std::size_t(ScriptId::pt_br)]=variant(members,ScriptId::pt_br);
+        pack.brazil_update=true;
+        return pack;
+    }
+    pack.variants[0]=variant(members,ScriptId::en);
+    pack.variants[1]=variant(members,ScriptId::literal);
     // Either the milestone 21 member set (two scripts) or all eight scripts.
     unsigned present=0;
     for (std::size_t i=2;i<script_count;++i)
@@ -531,7 +538,7 @@ TranslationPack parse_translation(const TranslationMembers& members) {
             present+=members.contains(std::string(script_names[i])+"/"+std::string(file));
     if (present!=0 && present!=(script_count-2)*script_members.size()) bad("Incomplete translation script members.");
     if (present)
-        for (std::size_t i=2;i<script_count;++i) pack.added[i-2]=variant(members,static_cast<ScriptId>(i));
+        for (std::size_t i=2;i<script_count;++i) pack.variants[i]=variant(members,static_cast<ScriptId>(i));
     return pack;
 }
 retro::Script TranslationVariant::render(unsigned record,unsigned player,unsigned item,unsigned monster,unsigned number) const {

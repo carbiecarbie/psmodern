@@ -110,9 +110,21 @@ states. Plan formats are in `docs/AGENTS.md`.
   separate authorization.
 - **Tier B - routines and features** (rewriting game routines verified by
   the lockstep run, how-it-works chapters, optional features, interface,
-  controller): no mandatory independent review. If a significant risk
-  appears, ask the maintainer to authorize one.
-- Any other, unplanned mid-task review needs the maintainer's authorization.
+  controller): one independent review of the implementation before the push
+  (see Automatic review).
+- Any other, unplanned review needs the maintainer's authorization.
+
+**Automatic review** (maintainer decision, 2026-12-24). Every change to
+production code, maintenance included, gets one independent review of its diff
+before the push; it needs no separate authorization. Trivial edits are exempt,
+except in Tier A areas. The reviewer is Astra (Codex) at `high` effort, read-only,
+or a fresh agent without the task's context when the lead is Codex or Astra
+cannot run. Give it the goal, the diff and these instructions, not your own
+verdict. Confirm each finding, fix the real ones and repeat the affected
+validation. Ask for a second pass only after a large fix. If no review can
+run, do not push; report it. Review before the complete suite, so that fixes
+do not require a second run. Report who reviewed, what was found and what was
+fixed.
 
 The maintainer starts each milestone explicitly. A design, roadmap or plan
 does not authorize implementation. For Tier B, planning and implementation
@@ -142,6 +154,9 @@ and propose a milestone.
 
 - Production changes require a passing complete suite, including maintenance
   fixes. Report any failure or incomplete validation.
+- Before calling a player-visible change done, play it as
+  `.claude/skills/verify/SKILL.md` describes. This adds to the tests and does
+  not replace the maintainer's play-test.
 - Tests that need a ROM must skip cleanly without one, so that CI (which has
   no ROM) runs everything else. The ROM-dependent tests run on the
   maintainer's machine; a green CI run never replaces them.
@@ -162,8 +177,7 @@ the files listed in `docs/AGENTS.md`.
 **How it works.** Rewriting a routine updates, in the same task, the matching
 chapter in `docs/how-it-works/` here, written so a reader who does not
 program can follow it, and its names and comments in the annotated
-disassembly in `psmodern-re`. Each repository gets its own commit, each with
-the maintainer's authorization.
+disassembly in `psmodern-re`. Each repository gets its own commit.
 
 **Original quirks.** When a task deliberately keeps an oddity of the original
 (a bug kept on purpose, a difference between the US and Brazilian versions),
@@ -175,10 +189,19 @@ change, even outside milestone scope.
 - `main` is the stable branch. Prefer focused commits with clear messages.
 - Never force-push or rewrite history. Do not commit build directories, ROMs,
   ROM data or disassembly.
-- Do not commit, push or tag without the maintainer's explicit authorization.
+- A maintainer request covers its own commits and pushes, including to `main`,
+  once the validation this file requires has passed (maintainer decision,
+  2026-12-24). Commit only that request's changes. If required validation
+  fails or cannot run, do not push; report it.
+- A milestone reaches `main` after the maintainer accepts it; the acceptance
+  covers that commit and push. An approved plan whose implementation the
+  maintainer started covers all its parts.
+- Tags, releases, public comments, permanent deletions and player-visible
+  changes nobody asked for need the maintainer's explicit authorization. Ask
+  for everything a task needs at once.
 - When two agents work at the same time, give each its own `git worktree` and
   build directory; at most one agent writes to a given checkout.
-- After an authorized push, report branch, `git rev-parse HEAD`,
+- After a push, report branch, `git rev-parse HEAD`,
   `git rev-parse origin/main` and `git status --short`. If the tree is dirty
   or diverged before new work, stop and report it; do not repair it silently.
 

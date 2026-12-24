@@ -306,12 +306,14 @@ void grammar_matrix(const TranslationPack& pack) {
 }
 // English regression: compact and expanded names, menus and the literal script.
 void english_regression(const TranslationPack& p) {
-    check(p.edited.items[4].name=="Brk" && page(p.edited,40,0,4)=="Brk" && page(p.edited,10,0,4)=="Brka",
+    const auto& edited=*p.script(ScriptId::en);
+    const auto& literal=*p.script(ScriptId::literal);
+    check(edited.items[4].name=="Brk" && page(edited,40,0,4)=="Brk" && page(edited,10,0,4)=="Brka",
           "English compact and expanded item names");
-    check(page(p.edited,10,0,2)==cell(1,1)+item_noun(1),"English article");
-    check(page(p.literal,0)==default_text(english("literal")) && page(p.edited,0)==default_text(english("en")),"Independent literal");
-    check(p.literal.menus.at("Panel").front()=="Literal" && p.edited.menus.at("Panel").front()=="Edited" &&
-          p.edited.menus.at("Shared").front()=="Same","Menu precedence");
+    check(page(edited,10,0,2)==cell(1,1)+item_noun(1),"English article");
+    check(page(literal,0)==default_text(english("literal")) && page(edited,0)==default_text(english("en")),"Independent literal");
+    check(literal.menus.at("Panel").front()=="Literal" && edited.menus.at("Panel").front()=="Edited" &&
+          edited.menus.at("Shared").front()=="Same","Menu precedence");
 }
 // German case tags are lower-cased by the upstream encoder.
 void german_tag_spelling() {
@@ -518,6 +520,9 @@ void ending_cuts() {
 void archive_and_download() {
     std::atomic_bool cancelled=false;
     TranslationDownload transfer(cancelled);
+    TranslationDownload brazil(cancelled,TranslationSource::brazil);
+    check(std::string_view(transfer.url).ends_with("/tags/v2.6.1") &&
+          std::string_view(brazil.url).ends_with("/tags/v2.7"),"pinned download versions");
     std::array<unsigned char,22> empty{};
     transfer.append(empty);
     cancelled=true;
@@ -882,6 +887,54 @@ void ending_bindings(const LoadedRom& rom,const TranslationVariant& v) {
     }
 }
 // ---------------------------------------------------------------------------
+int brazil_update(const std::filesystem::path& update,const std::filesystem::path& base,
+                  const std::filesystem::path& cartridge) {
+    for (const auto& path:{update,base,cartridge}) if (path.empty() || !std::filesystem::exists(path)) return 77;
+    constexpr auto id=ScriptId::pt_br;
+    Temporary temp;
+    TranslationImport importer(temp.path);
+    const auto only=importer.publish(update);
+    check(!only.warning && only.available(id) && only.pack->brazil_update,"standalone PT-BR update");
+    for (const auto other:all_scripts) check(only.available(other)==(other==id),"v2.7 imports only PT-BR");
+    const auto& current=*only.pack->script(id);
+    verify(current);
+    real_cuts(current);
+    const auto rom=load_rom(cartridge);
+    inventory(rom,current);
+    waits(rom,current);
+    ending_bindings(rom,current);
+    save_language(temp.path,LanguagePreference::sms_portuguese);
+    const auto session=load_session_roms(cartridge,{},load_language(temp.path).preference,false,{},load_translation(temp.path));
+    check(session.script_active() && session.host_language()==Language::portuguese && session.pack->brazil_update,
+          "standalone Portuguese session after reload");
+
+    const auto both=importer.publish(base);
+    check(all_eight(both) && !both.warning && both.pack->script(id)->records==current.records,
+          "installing the older pack keeps the revision");
+    const auto dir=temp.path/"translations";
+    const auto path=dir/std::string(translation_pack_filename());
+    const auto bytes=read_text_file(path,translation_zip_limit,"original pack");
+    const auto pt=dir/"sms-power-v2.7-pt-br.pack";
+    auto damage=read_text_file(pt,translation_zip_limit,"Brazilian pack");
+    damage.back()^=1;
+    std::ofstream(pt,std::ios::binary)<<damage;
+    const auto fallback=load_translation(temp.path);
+    check(all_eight(fallback) && fallback.warning && !fallback.pack->brazil_update,"damaged update fallback");
+    const auto& previous=fallback.pack->script(id)->records;
+    unsigned changed=0;
+    for (unsigned i=0;i<current.records.size();++i) changed+=current.records[i]!=previous.at(i);
+    std::cout<<changed<<" revised Brazilian dialogue records\n";
+    check(changed>0 && current.records[1]!=previous.at(1),"revised opening dialogue");
+    const auto archive=read_text_file(update,translation_zip_limit,"update ZIP");
+    const auto updated=importer.publish({reinterpret_cast<const unsigned char*>(archive.data()),archive.size()});
+    check(all_eight(updated) && !updated.warning && updated.pack->script(id)->records==current.records,
+          "downloaded update restores revised PT-BR");
+    for (const auto other:all_scripts) if (other!=id)
+        check(updated.pack->script(other)->records==fallback.pack->script(other)->records,"other scripts unchanged");
+    check(bytes==read_text_file(path,translation_zip_limit,"original pack") &&
+          load_language(temp.path).preference==LanguagePreference::sms_portuguese,"preserve old pack and choice");
+    return 0;
+}
 // Evidence dump from the real archive (written outside the repository).
 std::u32string code_points(std::string_view s) {
     std::u32string out;
@@ -1045,6 +1098,7 @@ int invalid_rom(const std::filesystem::path& zip,const std::filesystem::path& no
 int main(int argc,char** argv) {
     try {
         if (argc==1) { synthetic();return 0; }
+        if (argc==5 && std::string_view(argv[1])=="--pt-br") return brazil_update(argv[2],argv[3],argv[4]);
         if (argc==4 && std::string_view(argv[1])=="--dump") {
             dump(parse_translation(read_translation_archive(std::filesystem::path(argv[2]))),argv[3]);
             return 0;

@@ -195,8 +195,10 @@ void mapping() {
     // A pack holding both English scripts (the milestone 21 file) and one
     // holding all eight; the tests need no imported text.
     const auto pair=std::make_shared<TranslationPack>();
+    pair->variants[0].emplace();
+    pair->variants[1].emplace();
     auto full=std::make_shared<TranslationPack>();
-    for(auto& added:full->added)added.emplace();
+    for(auto& added:full->variants)added.emplace();
     check(installed_scripts({pair,{}})==ScriptSet::english_pair() && installed_scripts({full,{}})==ScriptSet::all() &&
           installed_scripts({}).empty(),"availability is asked per script");
     for(unsigned i=0;i<std::size(rows);++i) {
@@ -367,10 +369,13 @@ void localized_screens(const RomFont& font,Language language,const std::filesyst
     controls.failed();check(controls.localized_status(language)==ui_text(UiText::save_failed,language),"failure status resolves language dynamically");
     game::MapView view{};view.floor_level=-12;view.party_ahead=-16;
     Frame map(256*192);render_automap(map,font,view,language);
-    check(shows(map,font,24,16,ui_text(UiText::map,language)),"automap title localized");
-    check(shows(map,font,168,16,floor_label_text(-12,language)),"localized floor label fits");
-    constexpr UiText legend[]{UiText::you,UiText::chest,UiText::empty,UiText::up,UiText::down,UiText::exit,UiText::door,UiText::locked,UiText::magic,UiText::pit};
-    for(unsigned i=0;i<std::size(legend);++i)check(shows(map,font,180,32+14*int(i),ui_text(legend[i],language)),"localized map legend fits");
+    const bool pt=language==Language::portuguese;
+    check(shows_label(map,25,15,pt?"Mapa da masmorra":"Dungeon map",0xff50e4f6),"localized map title");
+    check(shows_label(map,237,15,pt?"Andar B12":"Floor B12",0xffc1e6fc,retro::Align::right),"floor fits");
+    const char* en[]{"You","Chest","Empty","Up","Down","Exit","Door","Locked","Magic","Pit"};
+    const char* br[]{"Você","Baú","Baú vazio","Subir","Descer","Saída","Porta","Trancada","Mágica","Buraco"};
+    for(int i=0;i<10;++i)check(shows_label(map,179,34+i*13+(i>=3?3:0)+(i>=6?3:0),pt?br[i]:en[i],
+        i==0?0xffffd54a:i==3?0xff52e5fa:i==4?0xffff8cb5:0xffc1e6fc),"localized map key");
     preview(output,"map",language,map);
 }
 void rom(const std::filesystem::path& path,const std::filesystem::path& output) {
@@ -396,10 +401,15 @@ void rom(const std::filesystem::path& path,const std::filesystem::path& output) 
 }
 // Pack stand-ins: the milestone 21 file (both English scripts) and the
 // eight-script file; no imported text is needed.
-std::shared_ptr<const TranslationPack> english_pack() { return std::make_shared<TranslationPack>(); }
+std::shared_ptr<const TranslationPack> english_pack() {
+    auto pack=std::make_shared<TranslationPack>();
+    pack->variants[0].emplace();
+    pack->variants[1].emplace();
+    return pack;
+}
 std::shared_ptr<const TranslationPack> full_pack() {
     auto pack=std::make_shared<TranslationPack>();
-    for(auto& added:pack->added)added.emplace();
+    for(auto& added:pack->variants)added.emplace();
     return pack;
 }
 // Launcher Save asks the installation Play will read (milestone 23 review):

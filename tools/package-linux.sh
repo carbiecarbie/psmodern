@@ -37,10 +37,11 @@ case "$out/" in "$repo"/*) echo "Output folder must be outside the repository." 
 
 sdl_version=2.32.10
 sdl_sha256=5f5993c530f084535c65a6879e9b26ad441169b3e25d789d83287040a9ca5165
-# appimagetool (AppImage project). PSMODERN_APPIMAGETOOL=<path> uses one you
-# already have; PSMODERN_APPIMAGETOOL_SHA256 checks the downloaded one.
+# appimagetool (AppImage project), checked against the SHA-256 below when
+# downloaded; PSMODERN_APPIMAGETOOL_SHA256 overrides it.
+# PSMODERN_APPIMAGETOOL=<path> uses one you already have, unchecked.
 appimagetool_url=https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage
-appimagetool_sha256=${PSMODERN_APPIMAGETOOL_SHA256:-}
+appimagetool_sha256=${PSMODERN_APPIMAGETOOL_SHA256:-ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0}
 
 version=$(sed -n 's/^project(PSModern VERSION \([0-9.]*\).*/\1/p' "$repo/CMakeLists.txt")
 [ -n "$version" ] || { echo "Cannot read the version from CMakeLists.txt." >&2; exit 1; }
@@ -234,9 +235,7 @@ if [ -n "${PSMODERN_APPIMAGETOOL:-}" ]; then
 else
     tool="$out/appimagetool-x86_64.AppImage"
     [ -f "$tool" ] || curl -fsSL -o "$tool" "$appimagetool_url"
-    if [ -n "$appimagetool_sha256" ]; then
-        echo "$appimagetool_sha256  $tool" | sha256sum -c - >/dev/null || { echo "appimagetool SHA-256 mismatch." >&2; exit 1; }
-    fi
+    echo "$appimagetool_sha256  $tool" | sha256sum -c - >/dev/null || { echo "appimagetool SHA-256 mismatch." >&2; exit 1; }
     chmod +x "$tool"
 fi
 ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 VERSION="$version$suffix" "$tool" --no-appstream "$appdir" "$stage/$name.AppImage"

@@ -49,13 +49,16 @@ cartucho original. Você ativa só o que quiser pelo menu **Opções** dentro do
 jogo (`Escape` ou botão `Y` no controle durante a exploração):
 
 - **Encontros e recompensas ajustáveis:** controle a frequência de batalhas
-  aleatórias (`0%` a `200%`) e o ganho de EXP / Meseta (`100%` a `400%`). Usar
+  aleatórias (`0%` a `200%`) e o ganho de EXP (`100%` a `400%`). Por padrão, as
+  mesetas de batalha acompanham a EXP. Você também pode escolher uma
+  taxa independente de `100%` a `800%`. Usar
   **25% de encontros** e **400% de EXP / Meseta** deixa o ritmo parecido com o
   modo fácil do relançamento SEGA AGES no Nintendo Switch. Lutas fixas e da
   história não mudam.
 - **Automapa de masmorras:** aperte `M` (ou `X` no controle) dentro de uma
   masmorra para ver os trechos já explorados do andar atual, salvo junto com
-  cada partida.
+  cada partida. Escolha Lateral em Jogabilidade para acompanhar o andar
+  enquanto caminha em tela larga.
 - **Tela larga (Widescreen):** amplia o mapa-múndi, as cidades e o voo da nave
   para até `344x192` usando os próprios mapas e tiles do cartucho (no Windows,
   no macOS e no Linux mostra de 320 a 344 colunas, conforme o formato da sua tela, então
@@ -85,8 +88,8 @@ jogo (`Escape` ou botão `Y` no controle durante a exploração):
   variantes com qualquer um dos cartuchos jogáveis e os mesmos saves:
   **SMS POWER!** (inglês localizado), **SMS LITERAL** (inglês literal),
   **SMS FRANCAIS**, **SMS FR. ETENDU** (francês com textos extras),
-  **SMS PORTUGUES**, **SMS ESPANOL**, **SMS CATALA** e **SMS DEUTSCH**. Todas
-  usam a nova interface (`NOVA`), que ainda é experimental. As dicas e os
+  **SMS PORTUGUES** (também disponível na v2.7), **SMS ESPANOL**, **SMS CATALA** e
+  **SMS DEUTSCH**. Todas usam a nova interface (`NOVA`), que ainda é experimental. As dicas e os
   rótulos curtos que ela mostra durante o jogo seguem o idioma da variante. Os
   de francês, espanhol, catalão e alemão foram escritos pelo próprio projeto e
   ainda não foram revisados por falantes nativos; correções são bem-vindas.
@@ -115,12 +118,16 @@ Extras opcionais:
   inicial. O texto requer a US Rev-A. O som FM é uma opção independente e
   funciona nos dois cartuchos jogáveis. Veja os ajustes de
   [idioma](docs/player-controls.md#language) e [som](docs/player-controls.md#sound) (em inglês).
-- **Traduções do SMS Power!:** abra **TRADUCAO SMS POWER!** na tela
-  inicial e escolha **Baixar e instalar**. Para instalar manualmente, importe
-  **Source code (zip)** da [versão oficial 2.6.1][sms-power-release]. Escolha
-  uma variante em **Idioma → SMS Power!** e confirme **Aplicar idioma**. As variantes inglesas importadas com uma versão
-  anterior continuam funcionando; importe o ZIP de novo para ter as outras
-  seis.
+- **Português do Brasil do SMS Power!:** abra **Tradução SMS Power!** na
+  tela inicial e escolha **Baixar PT-BR v2.7**. Em **Idioma → SMS Power!**,
+  selecione **Português (Brasil)** e confirme **Aplicar idioma**. A revisão
+  funciona sozinha e mantém as outras traduções instaladas. A tradução da
+  Tec Toy continua em **Cartucho**.
+- **Outras traduções do SMS Power!:** escolha **Baixar 8 variantes v2.6.1**.
+  Para instalar manualmente, importe o [ZIP do código-fonte da v2.7][sms-power-br]
+  para o PT-BR ou o **Source code (zip)** da [v2.6.1][sms-power-release]
+  para as oito variantes. O PT-BR da v2.7 tem prioridade em qualquer ordem
+  de instalação. Os ZIPs de patches para ROM não servem para esta importação.
 
 ### Windows
 
@@ -180,7 +187,10 @@ toque em **1**) na tela inicial ou use **Adicionar ROM**, **Idioma** e
 
 Os saves usam o formato `.sav` original do cartucho (compatível com emuladores
 de Master System), acompanhados de uma cópia `.bak` e pequenos arquivos
-auxiliares para opções e automapa. Todos os idiomas e plataformas usam o mesmo
+auxiliares para opções, automapa e horários. A nova interface mostra a data
+e a hora do último salvamento em cada espaço. Agradecemos a
+[neohyuga](https://github.com/neohyuga/psmodern) pelas contribuições para
+as recompensas de batalha e os horários dos saves. Todos os idiomas e plataformas usam o mesmo
 formato.
 
 Para transferir saves entre Windows, macOS, Linux e Android, feche o PSModern nos dois
@@ -287,6 +297,7 @@ Distribuído sob a GNU General Public License versão 3 ou posterior
 release e suas licenças estão listadas em `THIRD-PARTY.txt`.
 
 [releases]: https://github.com/carbiecarbie/psmodern/releases
+[sms-power-br]: https://codeload.github.com/maxim-zhao/psrp/zip/refs/tags/v2.7
 [sms-power-release]: https://github.com/maxim-zhao/psrp/releases/tag/v2.6.1
 [how-it-works]: docs/how-it-works/README.md
 [controls]: docs/player-controls.md

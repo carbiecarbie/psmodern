@@ -105,12 +105,12 @@ public:
     // Recording mode (or the test-only driver without routines).
     bool options_restricted() const { return original_only_; }
     std::optional<std::string> choose_options(const game::Options& options);
-    std::optional<std::string> choose_options(const game::Options& options,bool automap);
+    std::optional<std::string> choose_options(const game::Options& options,AutomapMode automap);
     // Also stores the profile's widescreen mode (like the
     // automap, never a routine option and never pending); on a failed write the
     // stored switch is kept.
-    std::optional<std::string> choose_options(const game::Options& options,bool automap,WidescreenMode widescreen);
-    std::optional<std::string> choose_options(const game::Options& options,bool automap,WidescreenMode widescreen,
+    std::optional<std::string> choose_options(const game::Options& options,AutomapMode automap,WidescreenMode widescreen);
+    std::optional<std::string> choose_options(const game::Options& options,AutomapMode automap,WidescreenMode widescreen,
                                               InterfaceMode interface_preference);
     InterfaceMode interface_preference() const { return store_.interface_preference(); }
     InterfaceMode effective_interface() const { return effective_interface_; }
@@ -138,16 +138,17 @@ public:
     std::optional<ScriptId> active_script() const { return script_; }
     bool language_pending() const { return pending_language_.has_value(); }
     std::uint64_t language_changes() const { return language_changes_; }
-    // The host may request the native field menu during its proven wait or the map update it calls.
+    // The host may request the native field menu during its proven wait or, on a map, the rest of that walking pass.
     // The map is admitted only at the dungeon wait (00:0F48, mode 0Bh), with
     // the Automap option on and a tracker running.
     bool request_menu(HostMenu purpose=HostMenu::options);
     HostMenu menu_purpose() const { return menu_purpose_; }
     // Automap. Tracking runs for an identified image with routines on and not
     // recording, even with the option off; the option only gates the screen.
+    std::optional<game::MapView> side_map() const;
     bool automap_tracking() const { return bool(tracker_); }
     bool automap_enabled() const { return automap_ && tracker_; }
-    bool automap_option() const { return automap_; }
+    AutomapMode automap_option() const { return automap_; }
     const game::Exploration* exploration() const { return tracker_ ? &tracker_->exploration() : nullptr; }
     const game::DungeonTables* dungeon_tables() const { return tables_.get(); }
     // The view built once when a map hold began, until the next one.
@@ -160,6 +161,8 @@ public:
     void set_frame_probe(FrameProbe probe) { frame_probe_=std::move(probe); }
     void close_menu() { if (menu_active_) menu_closing_=true; }
     bool menu_active() const { return menu_active_; }
+    // A request accepted in an earlier frame that has neither opened nor expired.
+    bool menu_pending() const { return menu_request_.has_value(); }
     bool menu_closing() const { return menu_closing_; }
     void speed(unsigned value);
     // Widescreen (milestone 10), applied at once and never seen by the
@@ -227,7 +230,10 @@ private:
     std::unique_ptr<Machine> machine_;
     RoutineRegistry routines_;
     game::Options chosen_,effective_;
-    bool original_only_=false,automap_=false;
+    bool original_only_=false;
+    game::MapView current_map() const;
+    std::optional<std::uint8_t> walk_floor_;
+    AutomapMode automap_{};
     std::unique_ptr<game::DungeonTables> tables_;
     std::unique_ptr<game::ExplorationTracker> tracker_;
     std::optional<game::MapView> map_view_;
@@ -236,7 +242,7 @@ private:
     HostMenu menu_purpose_=HostMenu::options,requested_purpose_=HostMenu::options;
     std::optional<std::uint16_t> exploration_wait_,menu_request_;
     std::uint16_t exploration_sp_=0;
-    bool walking_update_=false;
+    bool walking_pass_=false,menu_request_carried_=false;
     bool menu_active_=false,menu_closing_=false,menu_cancel_seen_=false;
     Z80 menu_caller_{};
     std::uint16_t menu_return_=0;
@@ -263,6 +269,9 @@ private:
     const Memory::Rom* wide_rom_=nullptr;
     // The last frame end's memory while its cartridge RAM is not yet written.
     std::optional<Memory> unwritten_;
+    // An observation after the frame latch belongs to the next snapshot.
+    std::optional<std::pair<unsigned,SaveTime>> observed_save_;
+    void latch_save_time();
     std::optional<std::string> stopped_;
 };
 // The Options Language row and its tests: prepare everything the switch

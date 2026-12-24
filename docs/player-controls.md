@@ -103,11 +103,15 @@ Recording mode disables Options. The scene and music continue behind the window.
 | --- | --- |
 | **Language and translations** | [Cartridge languages and SMS Power! scripts](#language) |
 | **Picture and sound** | [Widescreen](#options-widescreen), [Picture filter](#crt-tv) and [Music and effects](#sound) |
-| **Gameplay** | Random encounters (0, 25, 50, 100, 200%), experience and meseta (100, 200, 400%), [Automap](#automap) and [Game windows](#enhanced-interface) |
+| **Gameplay** | Random encounters (0, 25, 50, 100, 200%), Experience (100, 150, 200, 300, 400%), Meseta (Same as EXP, 100, 200, 400, 800%), [Automap](#automap) and [Game windows](#enhanced-interface) |
 | **Controls** | Key and button [remapping](#opening-the-controls-screen) |
 
 `100%` is the cartridge rate. `0%` turns off random encounters. Story and fixed
-fights follow the cartridge. Encounter rates of 25% and rewards at 400% give a
+fights still occur. **Same as EXP** keeps battle money linked to experience,
+including 150% and 300%. Choose a fixed percentage to break the link. For
+example, EXP at 150% and Meseta at 100% turn 5 EXP and 7 meseta into 7 EXP
+and 7 meseta. Fractions round down. Sales and treasure outside battle stay
+unchanged. Encounter rates of 25% and rewards at 400% give a
 pace similar to the Nintendo Switch SEGA AGES easy mode. The window title shows
 the active rates and any pending changes. Rate changes take effect at the
 next safe point. These options are shared across all five save slots.
@@ -146,11 +150,23 @@ windows. Both interfaces use the same saved games.
 
 ## Automap
 
-With Automap on, press Map (`M` or controller `X`) while walking in a dungeon
-to view the current floor. The header shows the floor number (`FLOOR 1` /
-`ANDAR 1` is the lowest floor with an exit to the outside, `FLOOR 2` above it,
-`FLOOR B1` below it). `M`, `X`, `Escape`, or `B` closes the map while the game
+Choose **Gameplay > Automap**. **Off** is the default. **Button** gives
+you the full map. **Side** adds a live map while walking with Widescreen
+set to Sharp pixels or Fill screen. You can keep moving while you check your direction and up to
+two symbols below the grid. The small key gives stairs priority. Open
+the full map for all ten symbols; it opens over the dungeon, which stays
+where it is beside the panel. With Original width or touch controls
+over the picture, Side keeps the button available and the panel returns
+when there is room.
+
+In either active mode, press Map (`M` or controller `X`) while walking in a dungeon
+to view the current floor. The header shows the floor number (`Floor 1` /
+`Andar 1` is the lowest floor with an exit to the outside, `Floor 2` above it,
+`Floor B1` below it). `M`, `X`, `Escape`, or `B` closes the map while the game
 waits and music keeps playing.
+
+A bright outline marks a known wall. An open edge against the dotted
+area means the next cell is still unknown. It could be a wall or a passage.
 
 The map shows only explored areas: corridors, walls, doors (plain, locked, and
 magic), stairs, exits to the outside, and chests (opened or closed). A pitfall
@@ -176,9 +192,12 @@ playable cartridge's own language. It keeps the Japanese preference and
 resumes it once both dumps are available again.
 
 On the start screen, open **Language**, press Right for **SMS Power!**, and
-choose **Install pack** or **Manage pack**. Choose **Download and install** or
-**Import Source code (zip)** with the official v2.6.1 source archive,
-`psrp-2.6.1.zip`. The start screen also offers a shortcut to this installer.
+choose **Install pack** or **Manage pack**. The start screen also offers a
+shortcut to this installer. **Download PT-BR v2.7** installs just the
+[revised Brazilian script](https://www.smspower.org/Translations/PhantasyStar-SMS-PT-BR).
+**Download 8 scripts v2.6.1** installs the full earlier set. **Import Source
+code (zip)** accepts either official source archive, `psrp-2.7.zip` or
+`psrp-2.6.1.zip`. Select a script and confirm **Apply language**.
 
 | Variant in the picker | Script |
 | --- | --- |
@@ -200,11 +219,13 @@ are in Portuguese with the Brazilian Portuguese script and in English with the o
 The card after the ending and the SMS POWER! TRANSLATION screen name the
 chosen script's translators.
 
-The import stores the scripts in `translations/sms-power-v2.6.1-scripts.pack`
+The v2.6.1 import stores its scripts in `translations/sms-power-v2.6.1-scripts.pack`
 beside `language.txt`. An installation that has only the English pack of an
 earlier release, `sms-power-v2.6.1.pack`, keeps playing the two English scripts.
-Import the ZIP again, by download or from the file, to add the
-other six. The import never deletes the older file. If the chosen script
+Install v2.6.1 to add the other six. The independent update lives in
+`translations/sms-power-v2.7-pt-br.pack` and takes priority for Brazilian
+Portuguese in either install order. If the update is damaged, the older
+verified translation remains available with a warning. If the chosen script
 becomes unavailable, play starts in the cartridge's own language with a
 warning and the saved choice is kept. Import the ZIP again to recover it.
 
@@ -258,10 +279,12 @@ The settings file stores these as OFF, ON and FILL. Original is the default.
   past the edge of a town shows what the game has there; the world maps wrap
   around. In space the sides repeat the stars: those at the right of the
   middle are the same as those at the left. Battles, dialogue, shops,
-  houses, dungeons and the other screens keep their 256 pixels, centred between black bars. Fades and
+  houses and other screens keep their 256 pixels centered between black
+  bars. The dungeon moves left while the side map is visible. Fades and
   the moments around a transfer between maps may show black bars for a moment.
   Menus and screens of PSModern itself (Options, Controls, Language, the
-  dungeon map, the speed mark) stay 256 pixels wide in the middle. The start
+  full dungeon map) stay 256 pixels wide in the middle. With the side map
+  showing, they open over the dungeon on the left instead. The start
   screen is always 256 pixels wide.
 - **The window.** Switching between OFF and either wide mode snaps a normal
   window to the new picture shape at its current whole-number scale, stepping
@@ -461,6 +484,7 @@ across both languages:
   System emulators;
 - a small companion file storing your options;
 - a companion file storing the dungeon maps for your saved games;
+- `phantasy-star.sav.times` for the last save date and time in each slot;
 - a `.bak` backup of the previous save made before the first write of each
   session.
 
@@ -475,6 +499,27 @@ the options; a raw save without its companion file runs with original rules.
 Returning rates to `100%` keeps all experience and meseta already earned. Only
 one running copy of PSModern can use a save at a time.
 
+**Save times.** Enhanced shows the local date and time (YYYY-MM-DD HH:MM)
+beside each known slot in Save and Continue. Saving in either interface
+records the time. A missing file, an imported game with no matching entry
+or an invalid date leaves the space blank. Copy the .times file with the
+save to keep the dates. A slot matches by number and game data, so replacing
+only the name or restoring identical data in the same slot may keep its date.
+A clock or date-file failure does not prevent saving the game.
+
+**Going back to 1.11.0 or earlier.** Side requires options format 8,
+even if only a backup row uses it. Older versions load the game with
+default preferences and can replace the options file on Apply. Back up
+the shared folder before switching versions. An older On setting opens
+as Button in the new version.
+
+**Going back to 1.10.2.** Keep a copy of the shared folder before downgrading.
+Fixed meseta or EXP at 150% or 300% requires options format 7. Even after
+changing back, a pending or backup record can still require it. Version
+1.10.2 can load the cartridge save but rejects format 7 and uses defaults.
+Applying settings there replaces those preferences. Restore a matching
+save and options backup if you need the earlier settings.
+
 ## Command line
 
 `psmodern.exe` accepts a ROM path and session-only rate flags:
@@ -485,7 +530,9 @@ psmodern.exe --version
 ```
 
 - `--encounter-rate` accepts `0`, `25`, `50`, `100`, or `200`.
-- `--experience-rate` accepts `100`, `200`, or `400`.
+- `--experience-rate` accepts `100`, `150`, `200`, `300`, or `400`.
+- `--meseta-rate` accepts `100`, `200`, `400`, or `800`. To restore the link,
+  select **Same as EXP** in Gameplay and save.
 
 On macOS the program is `PSModern.app/Contents/MacOS/PSModern` and takes the
 same arguments. Started from Finder, its diagnostics go to

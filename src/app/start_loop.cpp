@@ -101,10 +101,10 @@ StartAction setup_pointer(const SDL_Event& event,Display& display,StartScreen& s
 }
 // The information and actions live in the ordinary launcher event loop.
 struct TranslationScreen {
-    enum Action : unsigned { download, import_zip, release, back, action_count };
+    enum Action : unsigned { download_brazil, download, import_zip, release, back, action_count };
     using Error=TranslationError;
     bool visible=false,armed=false;
-    unsigned selected=download;
+    unsigned selected=download_brazil;
     Error error=Error::none;
     std::atomic_bool cancel=false;
     std::future<std::vector<unsigned char>> transfer;
@@ -113,7 +113,7 @@ struct TranslationScreen {
     void open() {
         visible=true;
         armed=false;
-        selected=download;
+        selected=download_brazil;
         error=Error::none;
     }
     // A published pack refreshes the launcher's language at once, so the
@@ -161,10 +161,11 @@ struct TranslationScreen {
                 }
                 return;
             }
-            if (selected==download) {
+            if (selected==download || selected==download_brazil) {
                 cancel=false;
-                transfer=std::async(std::launch::async,[this] {
-                    TranslationDownload body(cancel);
+                const auto source=selected==download_brazil ? TranslationSource::brazil : TranslationSource::scripts;
+                transfer=std::async(std::launch::async,[this,source] {
+                    TranslationDownload body(cancel,source);
                     fetch_translation(body);
                     return std::move(body.bytes);
                 });
@@ -182,11 +183,11 @@ struct TranslationScreen {
             error=Error::source;
         } catch(const std::exception& e) {
             std::cerr<<e.what()<<'\n';
-            if (error==Error::none) error=selected==download ? Error::network : Error::storage;
+            if (error==Error::none) error=(selected==download || selected==download_brazil) ? Error::network : Error::storage;
         }
     }
     // The credits are the chosen script's when it is installed; otherwise
-    // (a cartridge choice, or no pack) the English scripts' of milestone 21.
+    // prefer the English credits or the standalone Brazilian script.
     void render(std::span<std::uint32_t> pixels,const LauncherLanguage& state) const {
         render_translation_frame(pixels,state,selected,error,transfer.valid(),cancel);
     }

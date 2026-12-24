@@ -702,7 +702,7 @@ void first_save(const LoadedRom& rom,const std::filesystem::path& root,unsigned 
         bool slots=false, dialogue=false;
         void drawn(const retro::DrawCall& call) override {
             if (call.kind!=retro::DrawKind::box) return;
-            slots|=call.x==80 && call.y==4 && call.w==96 && call.h==66;
+            slots|=call.x==80 && call.y==4 && call.h==66;
             dialogue|=call.x==4 && call.w==248 && (call.y==136 || call.y==114);
         }
     } boxes;
@@ -746,6 +746,8 @@ void first_save(const LoadedRom& rom,const std::filesystem::path& root,unsigned 
     phase="return";
     while (m.peek(0xc202)!=field_mode) step();
     check(m.memory().cartridge_ram()[0x201]==1,"slot 1 was not marked as used");
+    const auto times=parse_save_times(read_text_file(driver.store().times_path(),save_times_max_bytes,"times"));
+    check(times[0].seconds>0 && times[0].digest==saved_block_digest(driver.store().load(),1),"first save dated after naming");
     for (unsigned n=0;n<240;++n) {
         step();
         check(!boxes.slots,"the save slot window stayed on screen after naming the first save");
@@ -838,7 +840,7 @@ struct DrawnBoxes : retro::DrawObserver {
     void reset() { slots=dialogue=enemy=commands=items_page=meseta=false; }
     void drawn(const retro::DrawCall& call) override {
         if (call.kind==retro::DrawKind::box) {
-            slots|=call.x==80 && call.y==4 && call.w==96 && call.h==66;
+            slots|=call.x==80 && call.y==4 && call.h==66;
             dialogue|=call.x==4 && call.w==248 && (call.y==136 || call.y==114);
             enemy|=call.x==100 && call.y==4 && call.w==94;
             commands|=call.x==4 && call.y==4 && call.w==74;
@@ -871,6 +873,108 @@ Memory::CartridgeRam seeded_sram(const LoadedRom& rom,const Machine& base,std::i
         ++i;
     }
     return sram;
+}
+
+// A stop before the frame latch discards the observation, even for
+// identical data. A stop just after the latch keeps the completed frame.
+void save_stop(const LoadedRom& rom,const std::filesystem::path& root) {
+    for(bool latched:{false,true}) {
+        FrameDriver d(rom.rom,SaveStore(root/(latched ? "after" : "before"),rom.version));
+        auto& m=d.machine();
+        put(m,0xfffc,8);put(m,0x8205,1);put(m,0x9400,42);
+        check(!d.flush(),"seed save before stop");
+        m.cpu().pc.uint16_value=0x1d2d;m.cpu().hl.uint16_value=0x8205;
+        m.cpu().sp.uint16_value=0xdf00;
+        m.cpu().iff1=m.cpu().iff2=0;
+        if(latched)m.advance(Machine::frame_cycles-4);
+        bool seen=false;
+        const Machine::BoundaryObserver stop=[&](const Machine::Boundary& b) {
+            if(b.pc==0x1d2d)seen=true;
+            if(!latched && b.pc==0x1d2f)throw std::runtime_error("save stop");
+        };
+        m.set_boundary_observer(&stop);
+        d.set_frame_probe([](const Machine&){ throw std::runtime_error("save stop"); });
+        bool stopped=false;
+        try { d.run({}); } catch(const std::exception& e) { stopped=std::string_view(e.what())=="save stop"; }
+        m.set_boundary_observer(nullptr);
+        check(seen && stopped && !d.flush(),"expected stop at save boundary");
+        check(std::filesystem::exists(d.store().times_path())==latched,"save time belongs to the latched frame only");
+    }
+}
+
+// Fail only the timestamp write. Stop the engine before another dirty
+// frame and verify that explicit shutdown can still retry the metadata.
+void save_retry_on_stop(const LoadedRom& rom,const std::filesystem::path& root) {
+    FrameDriver d(rom.rom,SaveStore(root,rom.version));
+    auto& m=d.machine();
+    const auto& store=d.store();
+    std::filesystem::create_directory(store.times_path());
+    put(m,0xfffc,8);put(m,0x8205,1);put(m,0x9400,42);
+    m.cpu().pc.uint16_value=0x1d2d;m.cpu().hl.uint16_value=0x8205;
+    m.cpu().sp.uint16_value=0xdf00;m.cpu().iff1=m.cpu().iff2=0;
+    m.advance(Machine::frame_cycles-4);
+    check(!d.run({}).save_error && store.save_times_pending() && store.writes()==1,"isolated timestamp failure");
+    std::filesystem::remove(store.times_path());
+    const Machine::BoundaryObserver stop=[](const Machine::Boundary&){ throw std::runtime_error("retry stop"); };
+    m.set_boundary_observer(&stop);
+    bool stopped=false;
+    try { d.run({}); } catch(const std::exception& e) { stopped=std::string_view(e.what())=="retry stop"; }
+    m.set_boundary_observer(nullptr);
+    check(stopped && !d.flush() && !store.save_times_pending() && store.writes()==1,"stop retries only the timestamp");
+    check(parse_save_times(read_text_file(store.times_path(),save_times_max_bytes,"times"))[4].seconds>0,"fifth slot saved");
+}
+
+// Drive the native Save selector three times on a profile with two imported
+// games, then boot Continue from the exact files the second choice wrote.
+void save_overwrite(const LoadedRom& rom,const Machine& base,const std::filesystem::path& root) {
+    const auto imported=seeded_sram(rom,base,{"ALIS","NOAH"});
+    SaveTimes saved;
+    {
+        Scene s(rom,base,root,0x1cdf,1,"PQQPQQPPQQ");
+        put(s.m,0xfffc,8);
+        for(unsigned i=0;i<imported.size();++i)put(s.m,0x8000+i,imported[i]);
+        put(s.m,0xfffc,0);
+        s.choose(1);s.choose(1);s.finish();
+        check(!s.reached(0x1d2d) && !std::filesystem::exists(s.driver.store().times_path()),"declining a save created a time");
+        s.revisit(0x1cdf);
+        s.choose(1);s.choose(0);s.finish();
+        const auto& store=s.driver.store();
+        const auto disk=store.load();
+        saved=parse_save_times(read_text_file(store.times_path(),save_times_max_bytes,"times"));
+        check(s.reached(0x1d2d) && saved[0].digest.empty() && saved[1].seconds>0 &&
+              saved[1].digest==saved_block_digest(disk,2) && saved[1].digest!=saved_block_digest(imported,2) &&
+              saved_block_digest(disk,1)==saved_block_digest(imported,1),"overwrite must date only the selected second slot");
+        s.revisit(0x1cdf);
+        s.choose(1,[&] {
+            s.label(s.picture("dated-save"),237,22,format_save_time(saved[1].seconds),retro::gold,retro::Align::right);
+        });
+        s.choose(1);s.finish();s.complete();
+        check(parse_save_times(read_text_file(store.times_path(),save_times_max_bytes,"times"))==saved,"cancel keeps original time");
+    }
+    FrameDriver d(rom.rom,SaveStore(root,rom.version));
+    const auto& m=d.machine();
+    std::vector<std::uint32_t> pixels(256*192),mask(pixels.size());
+    unsigned frame=0;
+    const auto step=[&](Pad pad={}) {
+        FrameInput input;input.pads[0]=pad;
+        check(++frame<700 && !d.run(input).save_error,"Continue after overwrite");
+        d.render_retro(pixels);
+    };
+    const auto waiting=[&](unsigned operand) { return m.peek(0xc268) && word(m,0xc269)==word(m,operand); };
+    for(unsigned n=0;n<110;++n)step({.down=n==100 || n==101,.one=n==104 || n==105});
+    while(!waiting(0x37b6))step();
+    step();step({.two=true});step({.two=true});step();
+    while(!waiting(0x39c8))step();
+    for(unsigned n=0;n<8;++n)step();
+    retro::text(mask,237,22,format_save_time(saved[1].seconds),retro::grey,retro::Align::right);
+    for(unsigned i=0;i<mask.size();++i)if(mask[i])
+        check(pixels[i]==mask[i] && pixels[i-11*256]!=mask[i],"Continue must show the time only on slot two");
+    if(!captures.empty()) {
+        std::filesystem::create_directories(captures);
+        std::ofstream f(captures/"dated-continue.ppm",std::ios::binary);
+        f<<"P6\n256 192\n255\n";
+        for(auto color:pixels)for(int shift:{16,8,0})f.put(static_cast<char>(color>>shift));
+    }
 }
 
 void defeat_continue(const LoadedRom& rom,const Machine& battle_start,const Machine& field_base,const std::filesystem::path& root) {
@@ -1390,6 +1494,190 @@ void hovercraft_full_inventory(const LoadedRom& rom,const Machine& base,const st
     s.frame();s.frame();
     check_clean("Hovercraft full-inventory dialogue stayed visible after closing field menu");
 }
+
+// Milestone 28: a window opened over another leaves it whole or covers it
+// whole, on every frame. The cartridge's own lists overlap other windows.
+bool framed(const Scene::Picture& p,int x,int y,int wd,int ht) {
+    const auto line=[&](int i,int j) {
+        const auto pixel=p[j*256+i];
+        return pixel==retro::white || pixel==retro::gold;
+    };
+    for(int i=x+4;i<x+wd-4;++i)if(!line(i,y) || !line(i,y+ht-1))return false;
+    for(int j=y+4;j<y+ht-4;++j)if(!line(x,j) || !line(x+wd-1,j))return false;
+    return true;
+}
+bool only_scenery(const Scene& s,const Scene::Picture& p,int x,int y,int right,int bottom) {
+    const auto& background=s.driver.clean_frame()->background;
+    for(int j=y;j<bottom;++j)for(int i=x;i<right;++i)
+        if(p[j*256+i]!=rgb(background[j*256+i]))return false;
+    return true;
+}
+void whole_cards(const Scene& s,const Scene::Picture& p) {
+    // The cartridge draws no card for a member who is absent or dead.
+    for(unsigned i=0;i<4;++i) {
+        const int x=4+62*int(i);
+        if(!(s.m.peek(0xc400+16*i)&1)) {
+            check(only_scenery(s,p,x,150,x+60,188),"a card appeared for an absent or dead member");
+            continue;
+        }
+        check(framed(p,x,150,60,38),"party card "+std::to_string(i+1)+" was cut");
+        s.label(p,x+54,167,std::to_string(s.m.peek(0xc401+16*i)),retro::white,retro::Align::right);
+        s.label(p,x+54,177,std::to_string(s.m.peek(0xc402+16*i)),retro::white,retro::Align::right);
+    }
+}
+void whole_enemy(const Scene& s,const Scene::Picture& p) {
+    const auto& state=s.driver.clean_frame()->state;
+    const retro::Cartridge data(*state.rom,state.ram);
+    const unsigned count=s.m.peek(0xc2c7);
+    check(framed(p,100,4,94,22),"the enemy name window was cut");
+    s.label(p,107,11,data.enemy_name(),retro::white);
+    check(framed(p,198,4,54,10+9*int(count)),"the enemy HP window was cut");
+    for(unsigned i=0;i<count;++i) {
+        const auto hp=s.m.peek(0xc441+16*i);
+        s.label(p,246,10+9*int(i),std::to_string(hp),hp<=10 ? retro::gold : retro::white,retro::Align::right);
+    }
+}
+void watch(Scene& s,unsigned poll,const std::function<void(const Scene::Picture&)>& inspect,const char* name) {
+    // The last accepted press leaves the previous selector's state behind.
+    for(unsigned settled=0;settled<3;) {
+        s.frame();
+        if(!s.driver.clean_frame())continue;
+        inspect(s.picture(name));
+        settled=s.current_wait()==poll && s.m.peek(0xc268) ? settled+1 : 0;
+    }
+}
+void fill_bag(Machine& m,unsigned count) {
+    put(m,0xc4e2,count);
+    for(unsigned i=0;i<24;++i)put(m,0xc4c0+i,i<count ? 0x21+i%8 : 0);
+}
+void battle_lists(const LoadedRom& rom,const Machine& battle_start,const std::filesystem::path& root,unsigned speed,
+                  unsigned members,unsigned items,unsigned spells,unsigned dead=4) {
+    Scene s(rom,battle_start,root,0,speed,"");
+    seed_party(s.m);
+    put(s.m,0xc4f0,members-1);
+    for(unsigned i=members;i<4;++i)put(s.m,0xc400+16*i,0);
+    if(dead<4) { put(s.m,0xc400+16*dead,0);put(s.m,0xc401+16*dead,0); }
+    put(s.m,0xc402,40);
+    fill_bag(s.m,items);
+    while(s.current_wait()!=0x2d65)s.frame();
+    put(s.m,0xc267,0);
+    put(s.m,0xc40e,spells);
+    put(s.m,0xc40f,spells);
+    s.frame();s.frame();
+    const auto inspect=[&](const Scene::Picture& p) { whole_cards(s,p);whole_enemy(s,p); };
+    inspect(s.picture("battle-list-parents"));
+    const auto command=[&](unsigned row) {
+        check(s.m.peek(0xc26b)==0,"the battle command did not start on its first row");
+        for(unsigned i=0;i<row;++i)s.press({.down=true});
+        s.press({.two=true});
+    };
+    if(items) {
+        command(2);
+        watch(s,0x2daf,inspect,"battle-item-list");
+        s.press({.one=true});
+        watch(s,0x2d65,inspect,"battle-item-list-closing");
+        return;
+    }
+    const auto table=word(s.m,0x10af);
+    unsigned magic=0;
+    while(magic<5 && word(s.m,table+2*magic)!=0x19de)++magic;
+    command(magic);
+    // Nothing of the command panel may show once the list is complete.
+    watch(s,0x2d65,inspect,"battle-spell-list");
+    const auto list=s.picture("battle-spell-list");
+    check(framed(list,4,4,92,72),"the battle spell list is shorter than the command panel");
+    check(only_scenery(s,list,4,76,96,124),"a parent shows below the battle spell list");
+    s.press({.two=true});
+    if(members==1)return; // the cartridge opens no picker for a lone member
+    watch(s,0x2d65,inspect,"battle-ally-picker");
+    const auto picker=s.picture("battle-ally-picker");
+    check(framed(picker,4,4,92,72),"the ally picker is shorter than the command panel");
+    check(only_scenery(s,picker,4,76,96,124),"a parent shows below the ally picker");
+}
+void field_lists(const LoadedRom& rom,const Machine& base,const std::filesystem::path& root,unsigned speed,unsigned items) {
+    Scene s(rom,base,root,0x1be1,speed,"");
+    seed_party(s.m);
+    fill_bag(s.m,items);
+    put(s.m,0xc4c0,4);
+    put(s.m,0xc40a,2);
+    watch(s,0x2d65,[](const auto&) {},"field-list-parents");
+    unsigned uncovered=0;
+    const auto cards=[&](const Scene::Picture& p) {
+        // The item's information covers the cards once the list polls.
+        const auto info=[&](int y,int ht) { return framed(p,4,y,248,ht); };
+        if(!info(136,52) && !info(150,38)) { ++uncovered;whole_cards(s,p); }
+    };
+    s.press({.down=true});s.press({.down=true});s.press({.two=true});
+    watch(s,0x2daf,cards,"field-item-list");
+    if(items>8)s.press({.down=true});
+    s.press({.two=true});
+    watch(s,0x2d65,cards,"field-item-actions");
+    if(speed==1)check(uncovered>5,"the item list never showed the party cards while it opened");
+    s.press({.down=true});s.press({.two=true});
+    watch(s,0x2d65,[](const auto&) {},"field-equip-picker");
+    s.press({.two=true});
+    while(s.current_wait()!=0x2d2a)s.frame();
+    s.frame();s.frame();
+    const auto sheet=s.picture("equipment-over-items");
+    check(framed(sheet,4,4,156,104),"the equipment sheet does not cover the item list");
+    const retro::Cartridge data(*rom.rom,s.m.memory().ram());
+    s.label(sheet,15,35,data.item_name(4),retro::white);
+    for(int x=10;x<150;++x)check(sheet[11*256+x]!=retro::grey,"the item list's heading shows through the sheet");
+}
+void field_sheets(const LoadedRom& rom,const Machine& base,const std::filesystem::path& root,unsigned speed) {
+    Scene s(rom,base,root,0x1be1,speed,"");
+    seed_party(s.m);
+    watch(s,0x2d65,[](const auto&) {},"field-sheet-parents");
+    s.press({.two=true});
+    watch(s,0x2d65,[&](const auto& p) { whole_cards(s,p); },"field-who");
+    s.press({.two=true});
+    while(s.current_wait()!=0x2d2a)s.frame();
+    s.frame();s.frame();
+    const auto p=s.picture("field-status");
+    check(framed(p,4,4,124,96),"the equipment sheet does not cover the field menu");
+    check(framed(p,132,4,120,118),"the status sheet does not cover the member picker");
+    check(only_scenery(s,p,4,100,128,136) && only_scenery(s,p,128,4,132,122),"a parent shows beside the sheets");
+    whole_cards(s,p);
+}
+void field_spells(const LoadedRom& rom,const Machine& base,const std::filesystem::path& root,unsigned speed) {
+    // A field list with one spell must still cover the field menu.
+    Scene s(rom,base,root,0x1be1,speed,"");
+    seed_party(s.m);
+    put(s.m,0xc402,40);put(s.m,0xc40e,1);put(s.m,0xc40f,1);
+    const retro::Cartridge data(*rom.rom,s.m.memory().ram());
+    watch(s,0x2d65,[](const auto&) {},"field-spell-parents");
+    s.press({.down=true});s.press({.two=true});
+    watch(s,0x2d65,[&](const auto& p) { whole_cards(s,p); },"field-spell-who");
+    s.press({.two=true});
+    s.until(0x3478);
+    watch(s,0x2d65,[](const auto&) {},"field-spell-list");
+    const auto list=s.picture("field-spell-list");
+    s.label(list,17,23,data.spell_name(3,0),retro::gold);
+    check(framed(list,4,4,132,61),"the field spell list is shorter than the field menu");
+    check(only_scenery(s,list,4,65,136,150),"the field menu shows below the spell list");
+    check(framed(list,160,4,92,62),"the caster's points do not cover the member picker");
+    check(framed(list,4,150,248,38),"the spell help does not cover the party cards");
+}
+void church_again(const LoadedRom& rom,const Machine& base,const std::filesystem::path& root,unsigned speed) {
+    Scene s(rom,base,root,0x2a85,speed,"");
+    seed_party(s.m);
+    put(s.m,0xc410,0);put(s.m,0xc411,0);put(s.m,0xc2db,7);
+    select_choice(s,0);
+    select_choice(s,1);
+    select_choice(s,0);
+    advance_through_waits(s,[&] { return s.reached(0x2b1b) && s.current_wait()==0x2d65 && s.m.peek(0xc268); });
+    s.frame();s.frame();
+    const retro::Cartridge data(*rom.rom,s.m.memory().ram());
+    // The member revived stays marked under the second question.
+    const auto again=s.picture("church-again");
+    s.label(again,165,33,"\xc2\xb7",retro::cyan);
+    s.label(again,172,33,data.member_name(1),retro::cyan);
+    s.label(again,172,23,data.member_name(0),retro::white);
+    s.press({.two=true});
+    advance_through_waits(s,[&] { return s.m.peek(0xc26e)==3 && s.current_wait()==0x2d65 && s.m.peek(0xc268); });
+    s.frame();s.frame();
+    s.label(s.picture("church-again-who"),172,23,data.member_name(0),retro::gold);
+}
 }
 int main(int argc,char** argv) { try {
     if(argc<3 || !std::filesystem::is_regular_file(argv[1]))return 77;
@@ -1425,6 +1713,9 @@ int main(int argc,char** argv) { try {
         run("first-save",[&](const auto& path){first_save(rom,path,speed);});
         for(bool yes:{false,true})run(yes ? "open" : "leave",[&](const auto& path){chest(rom,*field,path,speed,yes);});
         if(speed==1) {
+            run("save-retry",[&](const auto& path){save_retry_on_stop(rom,path);});
+            run("save-stop",[&](const auto& path){save_stop(rom,path);});
+            run("overwrite",[&](const auto& path){save_overwrite(rom,*field,path);});
             run("title-continue",[&](const auto& path){title_continue(rom,*field,path);});
             run("defeat-continue",[&](const auto& path){defeat_continue(rom,*battle_start,*field,path);});
             run("title-delete-continue",[&](const auto& path){title_delete_continue(rom,*field,path);});
@@ -1449,6 +1740,22 @@ int main(int argc,char** argv) { try {
         for(bool road:{false,true})run(road ? "pass" : "shop",[&](const auto& path){shops(rom,*field,path,speed,road);});
         for(bool ok:{false,true})run(ok ? "equip" : "refused",[&](const auto& path){equip(rom,*field,path,speed,ok);});
         for(bool battle:{false,true})run(battle ? "battle" : "field",[&](const auto& path){magic(rom,battle ? *battle_start : *field,path,speed,battle);});
+        for(unsigned items:{4u,8u,12u,24u})
+            run(("battle-items-"+std::to_string(items)).c_str(),[&](const auto& path){battle_lists(rom,*battle_start,path,speed,4,items,0);});
+        for(unsigned members:{1u,2u,3u,4u})for(unsigned spells:{1u,5u})
+            run(("battle-spells-"+std::to_string(members)+"-"+std::to_string(spells)).c_str(),
+                [&](const auto& path){battle_lists(rom,*battle_start,path,speed,members,0,spells);});
+        for(unsigned dead:{1u,2u,3u}) {
+            run(("battle-items-dead-"+std::to_string(dead)).c_str(),
+                [&](const auto& path){battle_lists(rom,*battle_start,path,speed,4,12,0,dead);});
+            run(("battle-spells-dead-"+std::to_string(dead)).c_str(),
+                [&](const auto& path){battle_lists(rom,*battle_start,path,speed,4,0,1,dead);});
+        }
+        for(unsigned items:{4u,12u})
+            run(("field-items-"+std::to_string(items)).c_str(),[&](const auto& path){field_lists(rom,*field,path,speed,items);});
+        run("field-sheets",[&](const auto& path){field_sheets(rom,*field,path,speed);});
+        run("field-spells",[&](const auto& path){field_spells(rom,*field,path,speed);});
+        run("church-again",[&](const auto& path){church_again(rom,*field,path,speed);});
         run("story",[&](const auto& path){story(rom,*field,path,speed);});
     }
     if(failed)return 1;

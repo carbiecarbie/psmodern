@@ -7,11 +7,15 @@
 
 namespace psmodern::app {
 // GitHub's Source code (zip) endpoint for the version in the import manifest.
-inline constexpr char translation_source_url[]="https://codeload.github.com/maxim-zhao/psrp/zip/refs/tags/v2.6.1";
+enum class TranslationSource { scripts, brazil };
 
 struct TranslationDownload {
-    explicit TranslationDownload(const std::atomic_bool& cancel) : cancelled(cancel) {}
+    explicit TranslationDownload(const std::atomic_bool& cancel,TranslationSource source=TranslationSource::scripts)
+        :cancelled(cancel),url(source==TranslationSource::brazil ?
+          "https://codeload.github.com/maxim-zhao/psrp/zip/refs/tags/v2.7" :
+          "https://codeload.github.com/maxim-zhao/psrp/zip/refs/tags/v2.6.1") {}
     const std::atomic_bool& cancelled;
+    const char* const url;
     const std::chrono::steady_clock::time_point deadline=std::chrono::steady_clock::now()+std::chrono::minutes(3);
     std::vector<unsigned char> bytes;
 

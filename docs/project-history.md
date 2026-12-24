@@ -604,3 +604,61 @@ package. All three downloaded files matched their local SHA-256 values. No
 maintainer play-test of the exact packages was held; the maintainer asked for
 the release directly.
 [GitHub release](https://github.com/carbiecarbie/psmodern/releases/tag/v1.10.2)
+
+## Milestone 26 - Battle rewards and save times (2026-12-20)
+
+Adapted two contributions from [neohyuga](https://github.com/neohyuga/psmodern).
+Battle meseta can follow EXP or use its own rate. Enhanced displays each
+slot's last save time without changing the cartridge save. The maintainer
+accepted the Windows play-test. All 485 normal and 378 playthrough checks passed.
+Closing commit: **Close milestone 26 with battle reward rates and save times**.
+[Milestone 26 results](milestone-26-plan.md)
+
+## Release 1.11.0 - Battle rewards and save times (2026-12-20)
+
+Tag `v1.11.0` points to `c993439`. This release ships milestone 26 on
+Windows x64, Android ARM64 and ARMv7 (signed APK, `versionCode 11100`)
+and universal macOS. The 208 fast tests passed on the release commit.
+The full 485 tests and 378 playthrough tests passed on the same game code
+at milestone closure. Windows and macOS CI passed. Startup checks on the
+extracted Windows ZIP covered setup and both cartridges. The Android signer
+matched 1.10.2. Both macOS slices passed the extracted package checks.
+All three public downloads matched the local SHA-256 hashes.
+[GitHub release](https://github.com/carbiecarbie/psmodern/releases/tag/v1.11.0)
+
+## Milestone 27 - Radar automap (2026-12-20)
+
+Radar shows the explored floor on request or beside the dungeon in
+widescreen. The Windows play-test led to a change in corridor outlines
+so unexplored edges no longer look like dead ends. The maintainer accepted
+the correction. All 485 normal and 378 playthrough tests passed.
+Closing commit: **Close milestone 27 with the Radar automap and live dungeon panel**.
+[Milestone 27 results](milestone-27-plan.md)
+
+## Milestone 28 - Enhanced interface polish (2026-12-21)
+
+Enemy windows and party cards no longer lose rows while a list is open, short
+spell lists cover the menu beneath them, and the status and equipment sheets
+cover their parents. The field spell windows, found during the work, follow the
+same rule. The maintainer accepted it after the Windows play-test. All 485
+normal and 378 playthrough tests passed.
+Closing commit: **Close milestone 28 with whole Enhanced windows**.
+[Milestone 28 results](milestone-28-plan.md)
+
+## Release 1.12.2 - Radar automap, whole windows and PT-BR v2.7 (2026-12-24)
+
+Tag `v1.12.2` points to `3dc65b2`. This release ships milestones 27 and 28 on
+Windows x64, Android ARM64 and ARMv7 (signed APK, `versionCode 11202`) and
+universal macOS. Versions 1.12.0 and 1.12.1 were packaged but not published.
+
+Two changes came after milestone 28. The maintainer's test of 1.12.1 showed the
+dungeon moving to the centre when the full map opened beside the side panel;
+the picture now stays in place there and in Options. The launcher also installs
+the revised Brazilian Portuguese script from SMS Power! v2.7.
+
+All 491 normal tests passed on the release code and the 208 fast tests on the
+release commit. Windows and macOS CI passed. The extracted Windows ZIP passed
+setup and startup checks with both cartridges, the Android signer matched
+1.11.0 and both macOS slices passed the extracted package checks. All three
+public downloads matched the local SHA-256 hashes.
+[GitHub release](https://github.com/carbiecarbie/psmodern/releases/tag/v1.12.2)

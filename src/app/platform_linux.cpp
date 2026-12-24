@@ -112,9 +112,9 @@ ChildResult run_dialog(const std::vector<std::string>& words) {
     return result;
 }
 std::optional<std::filesystem::path> pick_file(SDL_Window* owner,Language language,bool translation) {
-    const auto title=std::string(translation ? std::string_view("SMS Power! v2.6.1 - Source code (zip)") : ui_text(UiText::rom_dialog_title,language));
+    const auto title=std::string(translation ? std::string_view("SMS Power! v2.6.1 / v2.7 - Source code (zip)") : ui_text(UiText::rom_dialog_title,language));
     const bool portuguese=language==Language::portuguese;
-    const std::string label=translation ? "SMS Power! v2.6.1 (*.zip)" : portuguese ? "ROM de Master System (*.sms)" : "Master System ROM (*.sms)";
+    const std::string label=translation ? "SMS Power! v2.6.1 / v2.7 (*.zip)" : portuguese ? "ROM de Master System (*.sms)" : "Master System ROM (*.sms)";
     const std::string patterns=translation ? "*.zip *.ZIP" : "*.sms *.SMS";
     const std::string everything=portuguese ? "Todos os arquivos" : "All files";
     // KDE first when it is the running desktop, otherwise zenity first.

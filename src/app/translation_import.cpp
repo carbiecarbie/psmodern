@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/translation_import.h"
+#include "app/translation_manifest.h"
 #include "rom/sha256.h"
 #include <fstream>
 #include <cstdio>
@@ -7,7 +8,7 @@
 
 namespace psmodern::app {
 namespace {
-struct Entry { std::string_view name; std::size_t size; std::string_view digest; };
+using manifest::Entry;
 // Milestone 21 pack: the fourteen members of the two English scripts,
 // concatenated in manifest order. It is still read, never written.
 constexpr auto english_filename="sms-power-v2.6.1.pack";
@@ -17,10 +18,8 @@ constexpr Entry english_entries[]={
 // Milestone 23 pack: a format line, then all fifty members in manifest order.
 constexpr auto scripts_filename="sms-power-v2.6.1-scripts.pack";
 constexpr std::string_view scripts_header="psmodern-sms-power-pack 2 v2.6.1 eight-scripts\n";
-constexpr Entry all_entries[]={
-#include "translation_manifest.inc"
-#include "translation_manifest_added.inc"
-};
+constexpr auto brazil_filename="sms-power-v2.7-pt-br.pack";
+constexpr std::string_view brazil_header="psmodern-sms-power-pack 3 v2.7 pt-br\n";
 template<std::size_t N>
 constexpr std::size_t total_size(const Entry (&entries)[N]) {std::size_t n=0;for (const auto& e:entries) n+=e.size;return n;}
 std::filesystem::path folder(const std::filesystem::path& root) {
@@ -51,15 +50,27 @@ std::string_view translation_pack_filename() { return scripts_filename; }
 InstalledTranslation load_translation(const std::filesystem::path& root) {
     const auto dir=root/"translations";
     std::optional<std::string> warning;
-    try {
-        if (std::filesystem::exists(dir/scripts_filename)) return {read_pack(dir/scripts_filename,scripts_header,all_entries),{}};
-    } catch(const std::exception& e) { warning=e.what(); }
-    try {
-        if (std::filesystem::exists(dir/english_filename)) return {read_pack(dir/english_filename,{},english_entries),warning};
-    } catch(const std::exception& e) {
-        return {nullptr,warning ? *warning+" "+e.what() : std::string(e.what())};
+    const auto load=[&](const char* name,std::string_view header,const auto& entries) -> std::shared_ptr<TranslationPack> {
+        try {
+            if (std::filesystem::exists(dir/name)) return read_pack(dir/name,header,entries);
+        } catch(const std::exception& e) {
+            warning=warning ? *warning+" "+e.what() : std::string(e.what());
+        }
+        return {};
+    };
+    auto pack=load(scripts_filename,scripts_header,manifest::scripts);
+    if (!pack) pack=load(english_filename,{},english_entries);
+    // The separate update wins in either install order. A damaged update
+    // leaves every verified older script available, including PT-BR.
+    if (auto brazil=load(brazil_filename,brazil_header,manifest::brazil)) {
+        if (!pack) pack=std::move(brazil);
+        else {
+            constexpr auto index=std::size_t(ScriptId::pt_br);
+            pack->variants[index]=std::move(brazil->variants[index]);
+            pack->brazil_update=true;
+        }
     }
-    return {nullptr,warning};
+    return {std::move(pack),warning};
 }
 TranslationImport::TranslationImport(const std::filesystem::path& root)
     :root_(folder(root)),lock_(root_/"import.lock") {
@@ -104,16 +115,25 @@ InstalledTranslation TranslationImport::publish(std::span<const unsigned char> a
     return install(read_translation_archive(archive));
 }
 InstalledTranslation TranslationImport::install(const TranslationMembers& members) {
-    // All eight scripts are prepared, and so validated, before publishing.
-    auto pack=std::make_shared<TranslationPack>(parse_translation(members));
-    for (const auto script:all_scripts)
-        if (!pack->available(script)) throw std::runtime_error("Translation archive lacks a script.");
-    std::string cache(scripts_header);
-    cache.reserve(scripts_header.size()+total_size(all_entries));
-    for (const auto& e:all_entries) cache+=members.at(std::string(e.name));
-    // The milestone 21 file stays in place for releases that only read it.
-    try { atomic_text(root_/scripts_filename,cache); }
-    catch(const PublishedWithoutSync& e) {return {std::move(pack),e.what()};}
-    return {std::move(pack),{}};
+    // Parse before publishing, then refresh the same combination Play reads.
+    const auto pack=parse_translation(members);
+    if (!pack.brazil_update)
+        for (const auto script:all_scripts)
+            if (!pack.available(script)) throw std::runtime_error("Translation archive lacks a script.");
+    const auto publish_pack=[&](const char* name,std::string_view header,const auto& entries) {
+        std::string cache(header);
+        cache.reserve(header.size()+total_size(entries));
+        for (const auto& e:entries) cache+=members.at(std::string(e.name));
+        atomic_text(root_/name,cache);
+    };
+    try {
+        if (pack.brazil_update) publish_pack(brazil_filename,brazil_header,manifest::brazil);
+        else publish_pack(scripts_filename,scripts_header,manifest::scripts);
+    } catch(const PublishedWithoutSync& e) {
+        auto installed=load_translation(root_.parent_path());
+        installed.warning=e.what();
+        return installed;
+    }
+    return load_translation(root_.parent_path());
 }
 }

@@ -125,6 +125,15 @@ void WindowState::observe_dialogue(const Machine& m, unsigned pc) {
     });
 }
 
+bool WindowState::covers(const Cartridge& cart,unsigned cell) const {
+    if (menus_.covers(cell)) return true;
+    const auto base=cart.word(0x31e5)&0x3fffu;
+    cell&=0x3fff;
+    if (!dialogue_visible() || cell<base || (cell-base)%64>=40) return false;
+    const auto row=(cell-base)/64;
+    return row>=dialogue_rows.restored && row<dialogue_rows.drawn;
+}
+
 bool WindowState::battle(const Cartridge& cart) const {
     if (has(Window::enemy) || has(Window::commands) || has(Window::actor)) return true;
     if (battle_ended_) return false;
@@ -171,7 +180,7 @@ void WindowState::include_early_menu_rows(const WindowState& latest,std::uint64_
     if (first_row(Window::equipment)) equipment_member=latest.equipment_member;
     if (first_row(Window::status)) status_member=latest.status_member;
     if (first_row(Window::actions)) item_row=latest.item_row;
-    if (first_row(Window::saves)) save_names=latest.save_names;
+    if (first_row(Window::saves)) { save_names=latest.save_names;save_times=latest.save_times; }
     if (!show(Window::member) && !show(Window::battle_member)) {
         equipping=false;
         spell_target=false;

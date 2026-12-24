@@ -1,205 +1,171 @@
 # Session handoff
 
-Last updated: 2026-12-12
+Last updated: 2026-12-24
 
-The agent instructions now allow selective delegation and specify the
-checks for documentation-only changes. Tier A reviews and validation for
-code changes still apply. The open decisions below remain with the maintainer.
+## Release 1.12.2 published
 
-## Enhanced window-lifecycle audit fixes
+[PSModern 1.12.2](https://github.com/carbiecarbie/psmodern/releases/tag/v1.12.2)
+was published on 2026-12-24 from `3dc65b2a377e7aded0077719e122965f0fa687f4`
+(tag `v1.12.2`), with the maintainer's authorization. It is the first release
+since 1.11.0 and ships milestones 27 and 28, the side map fix and the PT-BR v2.7
+update, both described below. 1.12.0 and 1.12.1 were packaged but never
+published; do not move their tags.
 
-A read-only audit of the Enhanced interface's window lifecycle (2026-12-10)
-confirmed four defects and one text defect on both cartridges. The maintainer
-authorized the fixes, their commit and push to `main` (`c4d2f6f`) and a
-release: they ship in PSModern 1.10.2 (see the release baseline below).
-Original mode is untouched.
+- Tests: the complete suite passed 491/491 with no skip on the code of the
+  release. After it only the version, its two test literals and documentation
+  changed, so the release commit reused it and passed the build and the fast
+  suite (208/208, no skip).
+- [CI run 51537200621](https://github.com/carbiecarbie/psmodern/actions/runs/51537200621)
+  passed on Windows and macOS, without ROMs.
+- Windows: the extracted ZIP passed version, setup, US and BR startup, save
+  creation and normal exit checks, with isolated profiles in an accented path
+  and `PATH` limited to System32.
+- Android: signed APK, `versionCode` 11202, same package name and certificate
+  as 1.11.0. Not installed on a device.
+- macOS: [Package macOS run 51540666777](https://github.com/carbiecarbie/psmodern/actions/runs/51540666777)
+  passed on its third attempt, including the extracted app, its signature and
+  both architectures. GitHub cancelled the first two after 15 minutes without
+  a free macOS runner; rerunning the same run is enough when that happens.
+- The three public downloads match the local SHA-256 values.
 
-What changed:
-- `src/app/frame_driver.cpp`: a load dispatch at `00:00AF` that finds the
-  encounter byte `$C29D` still set counts as a finished battle, so a message
-  after leaving and re-entering a dungeon no longer uses the battle layout.
-- `src/app/retro_windows.h/.cpp` and `src/app/retro_screen.cpp`: a yes/no
-  question (`00:37A3`) records the row chosen in the window that asked it. The
-  member picker (hospital, church) and the spell list (chest spell) keep that
-  row marked while the question has the cursor.
-- `src/app/retro_screen.cpp`: the money window opens to the left of a member
-  picker that holds the top right corner, and the equipment sheet is drawn
-  above the item list.
-- `src/app/retro_text.cpp`: the dialogue gets a space where the native printer
-  changes rows by itself after a full 18-letter row (US words were joined).
-- Tests in `tests/retro_screen_tests.cpp`, `tests/retro_text_tests.cpp` and
-  `tests/retro_gameplay_tests.cpp`; chapters `docs/how-it-works/menus.md` and
-  `docs/how-it-works/text.md`; three entries in `docs/original-quirks.md`.
-- Kept as deliberate exceptions (maintainer decision, 2026-12-10, recorded in
-  the menus chapter): Enhanced removes the windows of enemy `31h` at its
-  scripted exit, and shows the field menu alone after the declined item of
-  scene `A2h`.
+The maintainer had played the 1.12.1 Windows package (battle windows accepted)
+and reported no play-test of the 1.12.2 build. A kit is in
+`../teste-1.12.2/` (`Guia.md`). Packages, notes and logs are in
+`../release-1.12.2/`.
 
-Verification on the final production build (`build-rel`, UCRT64):
+Pull request 19 (Linux) reads `translation_source_url`, which this release
+removes; it must use `download.url` instead. Its author was
+[told on 2026-12-24](https://github.com/carbiecarbie/psmodern/pull/19#issuecomment-8033021188).
+The file picker labels in its `platform_linux.cpp` still name only v2.6.1, while
+the other platforms now say v2.6.1 / v2.7; raise that in the review.
+
+## Side map keeps the picture in place
+
+While testing the 1.12.1 package on 2026-12-24 the maintainer accepted the
+battle windows and rejected one thing: with Automap on Side, opening the full
+map centred the picture, and closing it left the picture centred for 20 frames
+before it moved back. The view and the panel must keep their places, and the
+maintainer asked for the same with Options.
+
+A host menu no longer ends the tracked walk (`FrameDriver::track`), so
+`side_map` keeps its value through the hold. The panel's hint reads Close while
+the full map is open. The game's own field menu, dialogue and battles still
+centre the picture. `rom_us/br_automap_session` cover every frame from opening
+to walking again: 140 frames without the panel for the map and 141 for Options
+before, 0 after.
+
+Rendered frames are in `../side-map-evidence/`. The kit with only this fix is
+`../teste-mapa-no-canto/`.
+
+## Brazilian Portuguese update
+
+The maintainer requested only the Brazilian revision in the
+[SMS Power! update](https://www.smspower.org/Translations/PhantasyStar-SMS-PT-BR).
+Tag [v2.7](https://github.com/maxim-zhao/psrp/tree/v2.7) points to
+`27ff4fc0a6d3f65d841c2d28e961b8866ffb1700`. The launcher downloads it or
+accepts its source ZIP. Only PT-BR is enabled from v2.7. The new manifest
+(`src/app/translation_manifest.h`) pins two shared
+and six Brazilian files. The standalone pack overrides only `sms-pt-br`
+in memory, preserving older packs, other scripts, Tec Toy and existing saves.
+There are 66 changed records out of 459. The extra item action from the ROM
+patch and the European Portuguese script are outside scope.
+
+Verification before joining the side map fix, on Windows, UCRT64:
+
+- Configure with `PSMODERN_TRANSLATION_PT_BR_ZIP=../sms-pt-27/psrp-2.7.zip`
+  alongside the v2.6.1 ZIP. Build passed. The first standalone probe reached
+  the existing German switch check without German installed. The test now
+  verifies refusal in that case and keeps the switch for full packs.
+  All 11 focused tests passed (`pt27-target.log`), including both cartridges.
 - `ctest --test-dir build-rel -LE '^playthrough$' -j 16 --output-on-failure --no-tests=error`
-  ran once in a background shell and its completion notification was awaited:
-  exit `0`, `485/485` passed, `0` failed, `0` skipped
-  (`build-rel/audit-fixes-complete.log`, exit code in
-  `build-rel/audit-fixes-complete.exit`). Only documentation changed after it.
-- Built against the code before the fix, the new tests fail on both ROMs.
-- A replay of every recording with the fixed build (US 46 recordings, 830,481
-  frames; BR 36 recordings, 755,884 frames) found no leaked window and no
-  battle layout during free exploration.
-- `git diff --check` is clean. The private citation checker reports 13
-  failures, all on lines this change did not add: eleven Japanese-cartridge
-  citations in `src/app/japanese_text.cpp` and `src/app/retro_font.cpp`, and
-  one address cited twice in the dialogue-flag entry of
-  `docs/original-quirks.md`.
+  passed 491/491 (0 failed, 0 skipped, 242.19 s). Waited for the PowerShell
+  process to exit via the command session. See `build-rel/pt27-complete.log`
+  and `build-rel/pt27-complete.exit` (0).
+- The Windows downloader and importer installed the real ZIP in an isolated
+  profile. Opened `../sms-pt-27/Previa/Jogar PT-BR.cmd` with US Rev-A and
+  verified the Portuguese window title. Inspected the installer and revised
+  dialogue rendered from that pack. The two-word continuation in Nero's
+  opening speech also occurs in v2.6.1. No manual play or Android/macOS run.
+  The preview executable SHA-256 is
+  `aab82936288327a51674cfacbdf7ce748d5ab8776ffd286ad637777d782051b9`.
 
-Evidence outside the repository: `../audit-2026-12-10/` holds the before and
-after sheets (`antes-depois-1.png`, `antes-depois-2.png`), the single pictures
-and the logs.
+## Verify skill
 
-Pending:
-- The maintainer has the sheets. Two points of looks are open to his word:
-  the money window's new place, and the item list's top edge still showing
-  behind the equipment sheet.
-- Suspected in the audit and not reproduced: the 24-item branch of `00:201C`,
-  the church's second question, a world-map variant of the stale battle
-  layout, the fade after the air-castle fight, and the lost fight with enemy
-  `31h`.
-- The stale battle layout is covered by a forced-path gameplay test and by a
-  scratch replay of the deep-dungeon recording
-  (`../audit-2026-12-10/logs/deep-dungeon-reentry.txt`). No CTest covers it
-  with real play.
-- Issue #16: the fix shipped in
-  [PSModern 1.10.1](https://github.com/carbiecarbie/psmodern/releases/tag/v1.10.1).
-  Posting the reply and closing the issue awaits maintainer confirmation.
+`.claude/skills/verify/` plays the real game with scripted keys on an invisible
+display (Wine and Xvfb in WSL) and records pictures, sound and saved state. On
+2026-12-24 it showed the side map defect in the 1.12.1 package and its absence
+in 1.12.2, and saved in game and loaded the result with Continue. It ran the
+US and Brazilian ROMs. Not tried: a native Linux build and the
+Japanese ROM. An invisible Windows desktop does not work: the game never gets
+keyboard focus there. Evidence is in `../verify-evidence/`.
 
-## Milestone 25
+## Options opens on one press
 
-[Milestone 25](milestone-25-plan.md) was accepted on 2026-12-08. The
-maintainer completed the Windows play-test, waived the Android device
-play-test, and authorized closing and publishing the milestone. The
-maintainer chose US Rev-A as the playable base and
-the player's Japanese dump as the source of the original text and glyphs.
-Both dumps must be registered to choose Japanese. The same Japanese dump
-also supplies FM if the player enables it independently.
+Fixed on 2026-12-24, after the 1.12.2 release and not yet in a package. With a
+full party standing in a town, about one Options press in five did nothing. The
+frame often ends after the walking wait, and `FrameDriver::request_menu`
+accepted it only inside two calls of the walking pass. It refused the frames
+that ended between those calls (`00:0B17`, `00:0B1A`) or in the main loop on the
+way back (`00:00BB`, `00:00E6`, `00:0B08`). It now accepts the whole pass
+([rules](development.md)); the checks made when the menu opens are unchanged.
 
-The Japanese text reader, font, language picker, live switch and authored
-Enhanced help are integrated. PSModern's settings use English and the
-save-name editor uses the US Latin keyboard. The tested BR to Japanese to
-Automatic round trip kept the save, automap and selected FM audio.
+- Driver, 400 presses each on `link-05`: US 86 ignored before and 0 after,
+  Brazilian 94 and 0.
+- Real game under Wine, six runs of eight presses per build (five US, one
+  Brazilian): 8 of 30 attempts to open ignored before, 0 of 24 after; none to
+  close in either.
+- Map and Options in a dungeon (`extra/dungeon-f21`): 400 presses each, none
+  ignored before or after. The controller's Options button uses the same code
+  and was not pressed in the game.
+- `rom_us/br_options_press` fails on the old driver and passes now. It also
+  walks into battles and other scenes: no press opens Options later.
 
-The first complete UCRT64 run (`ctest --test-dir build-rel -LE
-'^playthrough$' -j 16 --output-on-failure --no-tests=error`) returned 8 with
-484 passed, zero skips, and a stale `app_unit` watch-list assertion. Only the
-test expectation changed. The rebuilt `app_unit` passed in the `-L '^fast$'`
-rerun, which returned 0 with 208/208 passed and zero skips on the same
-production build. Both exits were awaited. Logs: `build-rel/m25-complete.log`
-and `build-rel/m25-fast-recheck.log`. The separate `-L '^playthrough$'` run
-returned 0 with 378/378 passed and zero skips. Its exit was awaited, and
-`build-rel/m25-playthrough.log` records the result.
+The first automatic review (Astra, `high`) of that commit found no defect in it
+but noticed that the test never stood on the world map. There the same defect
+remained, with another cause: the request was accepted, and the tile animation
+(`01:630A`) made the pass outlast the frame, where the request expired. A
+request from a walking pass still going on now keeps one more frame.
 
-The fit sweep found zero remaining Japanese pixel-level issues. The real
-ending test resumes from the original US recording's pre-finale frame and
-checks Japanese portrait dialogue, native credits and the return to the title.
+- Driver, 300 presses standing on the world map (`link-08`): US 21 ignored
+  before and 0 after, Brazilian 30 and 0.
+- Real game under Wine, US, four runs of twelve presses per build: 2 of 26
+  attempts to open ignored before, 0 of 24 after.
+- The second review found two host defects in the first version of this fix,
+  both corrected: F5 during the extra frame showed a false save failure, and
+  the picture behind Options could be one frame old. These two were checked by
+  reading, not reproduced.
+- Complete suite, same command as above: 493/493 (0 failed, 0 skipped, 379.41 s).
+  See `build-rel/options-world-complete.log` and `.exit`.
 
-The fixed test kit is in `../m25-playtest/`. The three Windows launchers and
-the standalone MesenCE Japanese reference launcher were opened and checked.
-The signed Android test APK passed package checks for ARM64 and ARMv7 with
-the official signer. No Android device was connected. The kit's `build.txt`
-records the artifact hashes and `Guia.md` describes the maintainer play-test.
-The milestone closed in `d6d3631` and ships in PSModern 1.10.0.
+A press during a step or while the dungeon view turns is still refused, as
+designed. Not checked: real Windows, a controller, Android and macOS. Evidence
+is in `../options-press-evidence/` (the world map part in `astra/`).
 
-## Milestone 24
+## Milestone 28 closed
 
-The maintainer accepted the Windows play-test and requested matching setup
-styling before closing [milestone 24](milestone-24-plan.md). The RPG-style
-Options, shared language picker, setup, launcher and translation installer
-were committed as `35642e6` and pushed to `main`. They ship in PSModern 1.9.0.
+The maintainer accepted [milestone 28](milestone-28-plan.md) on 2026-12-21
+after the play-test and authorized its commit and push to `main`: **Close
+milestone 28 with whole Enhanced windows**. The complete suite (485) and the
+playthrough group (378) passed on its final production build. No next milestone
+was started.
 
-After the final Windows build, one durable UCRT64 host session ran
-`ctest --test-dir build-rel -LE '^playthrough$' -j 16 --output-on-failure --no-tests=error`
-and the same command with `-L` for the playthrough group. Both exits were
-awaited and returned zero. The normal suite passed 480/480 and the
-playthrough group passed 378/378, both with zero skips. Evidence:
-`build-rel/m24-setup-build.log`, `build-rel/m24-setup-complete.log`, and
-`build-rel/playthrough.log`. The Android debug APK built for both ARM ABIs
-(`build-rel/m24-setup-android.log`). No Android device was connected for a
-hands-on setup check.
+[The roadmap](roadmap.md) records the next directions: Linux, modded Nintendo
+Switch and mods. The order from 29 on, with Linux first, is a proposal. The
+randomizer stays in its author's fork.
 
-The Windows play-test profile remains in `../m24-playtest/saves/`. To view
-the final setup with a clean profile, use
-`../m24-playtest/final/Abrir-configuracao.cmd`. Its version and SHA-256 are
-in the adjacent `build.txt`. The native picker was tested with cancellation
-and a successful Brazilian ROM import in a separate profile. Renders are in
-`../m24-screens/`.
+On 2026-12-24, with the maintainer's approval, both community pull requests
+got a reply:
 
-## Release baseline
+- Pull request 14 (randomizer): declined and closed. It stays in its author's
+  fork.
+- Pull request 19 (Linux): open. The reply says its review comes after the next
+  release and asks for ROM test results and a default `appimagetool` SHA-256 in
+  `tools/package-linux.sh`. CI run 49588023597 on `d0db8af6` was approved after
+  reading its workflow and packaging changes, and passed on Linux, Windows and
+  macOS without ROMs. The port was not built or tested here.
 
-[PSModern 1.10.2](https://github.com/carbiecarbie/psmodern/releases/tag/v1.10.2)
-is published (2026-12-10). The tag points to
-`e372ddaeae172aa62fb86b2f1438b36383aee15f`. It ships Windows x64, Android
-ARM64 and ARMv7 (`versionCode 11002`), and universal macOS. The fast suite
-passed 208/208 locally on the release commit (reusing the complete 485/485
-run on the code of `c4d2f6f`), and Windows and macOS CI passed on the tag
-commit. The exact Windows ZIP passed a clean-profile smoke check from a path
-with accents with `PATH` restricted to `System32`. No interactive maintainer
-play-test was held: the maintainer asked for the release directly. The
-Android APK has the official signer
-(`30d98c6879947a5f9b45f80e892bea3c3eb56527ce85a1e715c588bdfd29edfe`),
-`versionCode 11002`, both ARM ABIs, and zero Z80/oracle symbols. The universal
-macOS package came from the first run of the Package macOS workflow, which
-tests the extracted package. All three public downloads matched their local
-SHA-256 values.
+## Other pending items
 
-Packages and verification logs are in `../release-1.10.2/` and the notes
-are in `../releases/release-notes-1.10.2.md`. RecompLauncher catalog approval
-is tracked separately.
-
-## Issue 15 (open)
-
-The reply was posted on 2026-12-07. The issue stays open: the HD upscaling
-filter and texture packs are not done. Candidates for later (roadmap): the
-filter folded into the CRT TV row, the 16:10 fit on Android, Windows display
-scaling (the program declares no DPI awareness; not measured).
-
-For release 1.8.0, no play-test of the exact packages was held (the
-maintainer approved a development build of the same code and authorized the
-release). The macOS workflow needed three runs because the first two never
-got a runner.
-
-## Cleanup
-
-Done on 2026-12-07 with the maintainer's word: the worktrees `../m23-wt`,
-`../m23-fit`, `../m23-review-a`, `../m23-review-c` and `../m23-review-d` and
-the branch `milestone-23`, local and on GitHub, are removed.
-
-Also done on 2026-12-07, with his word: the worktree `../issue15-wt` and the
-scratch folders `../issue15-wide`, `../issue15-playtest` and
-`../release-1.8.0` are removed. The release notes are in
-`../releases/release-notes-1.8.0.md`.
-
-Left over: three empty folders, `../m23-review-a`, `../m23-review-c` and
-`../m23-review-d`, are held open by an idle process and can be deleted once
-it exits.
-
-Kept outside the repository: evidence in `../m23-evidence/` (the suite and
-build logs of the removed worktrees are in its `build-logs/`), the plan
-review material in `../m23-plan/`, the play-test kit in `../m23-playtest/`,
-the release packages and logs in `../release-1.7.0/`, the release notes in
-`../releases/release-notes-1.7.0.md`.
-
-## Lesson for the next milestone that adds source files
-
-During the milestone's package check, run
-`tools/package-android-release.ps1 -AllowDirty -UseWorkingTree`. The debug
-build does not run the release script's symbol check, which refuses any
-`z80_*` symbol in `libmain.so`; release 1.7.0 needed a rename for it.
-
-## Open points for later
-
-- The roadmap candidates: a native-speaker review of the French, Spanish,
-  Catalan and German in-play text, and the three Enhanced-interface
-  oddities release 1.6.1 already had.
-- Need the maintainer's approval: the `docs/design.md` goals line
-  ("English and Portuguese to begin with"); the root `AGENTS.md` "No new
-  art" line, which does not cite the letters approved on 2026-12-05; its
-  "Project language" paragraph, which describes only English and Portuguese
-  player-facing screens.
+Issues #20 and #21 await feedback on 1.11.0. No Quick or palette work is
+approved. No psmodern-re changes were needed. The private citation checker
+still has the previously recorded 13 entries in three unchanged files.

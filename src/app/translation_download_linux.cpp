@@ -77,7 +77,7 @@ void fetch_translation(TranslationDownload& download) {
     std::unique_ptr<Curl,void(*)(Curl*)> request(curl.easy_init(),curl.easy_cleanup);
     if (!request) throw std::runtime_error("Cannot open translation HTTPS session.");
     auto check=[](CurlCode code) { if (code!=0) throw std::runtime_error("Cannot configure translation HTTPS request."); };
-    check(curl.easy_setopt(request.get(),CURLOPT_URL_,translation_source_url));
+    check(curl.easy_setopt(request.get(),CURLOPT_URL_,download.url));
     check(curl.easy_setopt(request.get(),CURLOPT_NOSIGNAL_,1L));
     check(curl.easy_setopt(request.get(),CURLOPT_CONNECTTIMEOUT_,10L));
     check(curl.easy_setopt(request.get(),CURLOPT_TIMEOUT_,180L));

@@ -77,6 +77,10 @@ COMMAND LINE
 The AppImage takes the same flags as the Windows program, e.g.:
   ./PSModern-*-linux-x86_64.AppImage "game.sms" --encounter-rate 25 --experience-rate 400
 
+Battle meseta follows EXP (100/150/200/300/400%) unless you set
+--meseta-rate to 100, 200, 400 or 800. Enhanced displays the last save
+time for each slot. Copy the .sav.times file with the save to keep it.
+
 LICENSE
 
 GPL-3.0-or-later (LICENSE.txt). Third-party notices: THIRD-PARTY.txt.

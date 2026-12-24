@@ -26,6 +26,7 @@ exception is `README.pt-BR.md`, the Brazilian Portuguese translation of
 | `docs/playtests.md` | How to prepare a maintainer play-test | Short |
 | `docs/development.md` | Developer entry modes, ROM locations, tests, recordings | As needed |
 | `tools/AGENTS.md` | Complete test-suite protocol | Short |
+| `.claude/skills/verify/` | How an agent plays the real game to check a change, and the script that drives it | Short |
 | `docs/how-it-works/` | Chapters for a reader who does not program, with evidence labels (below): `README.md` index, `master-system.md` for the console, then one per game system | As needed |
 | `docs/coverage.md` | Generated census of rewritten vs Z80 routines (`tools/generate_coverage.py`) | Generated |
 | `docs/roadmap.md` | Next milestones and longer-term direction | Short |
