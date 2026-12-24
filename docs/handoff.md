@@ -34,7 +34,10 @@ and reported no play-test of the 1.12.2 build. A kit is in
 `../release-1.12.2/`.
 
 Pull request 19 (Linux) reads `translation_source_url`, which this release
-removes; it must use `download.url` instead. Its author was not told yet.
+removes; it must use `download.url` instead. Its author was
+[told on 2026-12-24](https://github.com/carbiecarbie/psmodern/pull/19#issuecomment-8033021188).
+The file picker labels in its `platform_linux.cpp` still name only v2.6.1, while
+the other platforms now say v2.6.1 / v2.7; raise that in the review.
 
 ## Side map keeps the picture in place
 
