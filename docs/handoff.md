@@ -89,6 +89,23 @@ Verification before joining the side map fix, on Windows, UCRT64:
   The preview executable SHA-256 is
   `aab82936288327a51674cfacbdf7ce748d5ab8776ffd286ad637777d782051b9`.
 
+## Verify skill
+
+`.claude/skills/verify/` plays the real game with scripted keys on an invisible
+display (Wine and Xvfb in WSL) and records pictures, sound and saved state. On
+2026-12-24 it showed the side map defect in the 1.12.1 package and its absence
+in 1.12.2, and saved in game and loaded the result with Continue. It ran the
+US and Brazilian ROMs. Not tried: a native Linux build and the
+Japanese ROM. An invisible Windows desktop does not work: the game never gets
+keyboard focus there. Evidence is in `../verify-evidence/`.
+
+It also found a possible defect, not fixed: standing still in a town
+(`link-05`), a single Options press sometimes does nothing. In six runs of
+eight presses, 10 of the 29 attempts to open were ignored and none of the 19 to
+close. The likely cause, from reading the code and not proven, is that
+`main.cpp` tries `FrameDriver::request_menu` only on the frame of the press,
+and that function refuses some frames of the walking pass.
+
 ## Milestone 28 closed
 
 The maintainer accepted [milestone 28](milestone-28-plan.md) on 2026-12-21

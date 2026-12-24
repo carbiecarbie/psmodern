@@ -142,6 +142,9 @@ and propose a milestone.
 
 - Production changes require a passing complete suite, including maintenance
   fixes. Report any failure or incomplete validation.
+- Before calling a player-visible change done, play it as
+  `.claude/skills/verify/SKILL.md` describes. This adds to the tests and does
+  not replace the maintainer's play-test.
 - Tests that need a ROM must skip cleanly without one, so that CI (which has
   no ROM) runs everything else. The ROM-dependent tests run on the
   maintainer's machine; a green CI run never replaces them.
