@@ -191,9 +191,12 @@ playable cartridge's own language. It keeps the Japanese preference and
 resumes it once both dumps are available again.
 
 On the start screen, open **Language**, press Right for **SMS Power!**, and
-choose **Install pack** or **Manage pack**. Choose **Download and install** or
-**Import Source code (zip)** with the official v2.6.1 source archive,
-`psrp-2.6.1.zip`. The start screen also offers a shortcut to this installer.
+choose **Install pack** or **Manage pack**. The start screen also offers a
+shortcut to this installer. **Download PT-BR v2.7** installs just the
+[revised Brazilian script](https://www.smspower.org/Translations/PhantasyStar-SMS-PT-BR).
+**Download 8 scripts v2.6.1** installs the full earlier set. **Import Source
+code (zip)** accepts either official source archive, `psrp-2.7.zip` or
+`psrp-2.6.1.zip`. Select a script and confirm **Apply language**.
 
 | Variant in the picker | Script |
 | --- | --- |
@@ -215,11 +218,13 @@ are in Portuguese with the Brazilian Portuguese script and in English with the o
 The card after the ending and the SMS POWER! TRANSLATION screen name the
 chosen script's translators.
 
-The import stores the scripts in `translations/sms-power-v2.6.1-scripts.pack`
+The v2.6.1 import stores its scripts in `translations/sms-power-v2.6.1-scripts.pack`
 beside `language.txt`. An installation that has only the English pack of an
 earlier release, `sms-power-v2.6.1.pack`, keeps playing the two English scripts.
-Import the ZIP again, by download or from the file, to add the
-other six. The import never deletes the older file. If the chosen script
+Install v2.6.1 to add the other six. The independent update lives in
+`translations/sms-power-v2.7-pt-br.pack` and takes priority for Brazilian
+Portuguese in either install order. If the update is damaged, the older
+verified translation remains available with a warning. If the chosen script
 becomes unavailable, play starts in the cartridge's own language with a
 warning and the saved choice is kept. Import the ZIP again to recover it.
 

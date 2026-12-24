@@ -21,7 +21,8 @@ void LauncherLanguage::japanese_available(bool available) {
 ScriptSet LauncherLanguage::scripts() const { return installed_scripts(installed_); }
 ScriptId LauncherLanguage::credits_script() const {
     const auto chosen=choice_script(preference_);
-    return chosen && installed_.available(*chosen) ? *chosen : ScriptId::en;
+    if (chosen && installed_.available(*chosen)) return *chosen;
+    return installed_.available(ScriptId::pt_br) && !installed_.available(ScriptId::en) ? ScriptId::pt_br : ScriptId::en;
 }
 LanguagePreference LauncherLanguage::draft() const {
     if(preference_==LanguagePreference::japanese && !japanese_available_)return LanguagePreference::native;
@@ -97,7 +98,7 @@ std::string translation_status(Language language,const InstalledTranslation& ins
     switch (error) {
     case TranslationError::network: return br ? "Falha no download. Tente novamente." : "Download failed. Try again.";
     case TranslationError::browser: return br ? "Falha ao abrir a página oficial." : "Could not open the release page.";
-    case TranslationError::source: return br ? "Escolha Source code (zip) da v2.6.1." : "Choose Source code (zip) for v2.6.1.";
+    case TranslationError::source: return br ? "Use Source code (zip) v2.6.1 ou v2.7." : "Use Source code (zip) v2.6.1 or v2.7.";
     case TranslationError::storage: return br ? "Falha ao instalar. Verifique ZIP e pasta." : "Install failed. Check ZIP and folder.";
     case TranslationError::none: break;
     }
@@ -106,9 +107,12 @@ std::string translation_status(Language language,const InstalledTranslation& ins
         unsigned scripts=0;
         const auto available=installed_scripts(installed);
         for (const auto id:all_scripts) scripts+=available.contains(id);
+        if (installed.pack->brazil_update)
+            return scripts==1 ? (br ? "PT-BR v2.7 instalado." : "PT-BR v2.7 installed.") :
+                std::to_string(scripts)+(br ? " variantes com PT-BR v2.7." : " scripts including PT-BR v2.7.");
         return scripts_available(language,scripts);
     }
-    return br ? "Baixe ou importe psrp-2.6.1.zip." : "Download or import psrp-2.6.1.zip.";
+    return br ? "Baixe ou importe o ZIP do projeto." : "Download or import the source ZIP.";
 }
 void render_translation_frame(std::span<std::uint32_t> pixels,const LauncherLanguage& state,unsigned selected,
                               TranslationError error,bool downloading,bool cancelling) {

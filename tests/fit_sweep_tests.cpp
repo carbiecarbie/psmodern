@@ -1238,8 +1238,10 @@ std::vector<std::string> caption_lines(const TranslationVariant& v) {
 // installed scripts a pack can give.
 std::vector<std::string> launcher_statuses(Language language) {
     const auto english=std::make_shared<TranslationPack>();
+    english->variants[0].emplace();
+    english->variants[1].emplace();
     auto full=std::make_shared<TranslationPack>();
-    for (auto& added:full->added) added.emplace();
+    for (auto& added:full->variants) added.emplace();
     std::vector<std::string> out;
     for (const auto error:{TranslationError::network,TranslationError::source,TranslationError::storage,TranslationError::browser})
         out.push_back(translation_status(language,{},error,false,false));
@@ -1249,6 +1251,12 @@ std::vector<std::string> launcher_statuses(Language language) {
     out.push_back(translation_status(language,{},TranslationError::none,false,false));
     out.push_back(translation_status(language,{english,{}},TranslationError::none,false,false));
     out.push_back(translation_status(language,{full,{}},TranslationError::none,false,false));
+    full->brazil_update=true;
+    out.push_back(translation_status(language,{full,{}},TranslationError::none,false,false));
+    auto brazil=std::make_shared<TranslationPack>();
+    brazil->brazil_update=true;
+    brazil->variants[std::size_t(ScriptId::pt_br)].emplace();
+    out.push_back(translation_status(language,{brazil,{}},TranslationError::none,false,false));
     return out;
 }
 // The surfaces outside play: the opening caption, the credits card and the
@@ -1269,7 +1277,7 @@ void surfaces(Sweep& sweep,const TranslationVariant& v) {
     sweep.examine("credits","credits card",recorder.calls,pixels);
     for (const auto screens:{Language::english,Language::portuguese}) {
         const auto statuses=launcher_statuses(screens);
-        for (unsigned selected=0;selected<4;++selected) for (std::size_t status=0;status<statuses.size();++status) {
+        for (unsigned selected=0;selected<5;++selected) for (std::size_t status=0;status<statuses.size();++status) {
             {
                 Observe observe(recorder);
                 render_translation_screen(pixels,screens,v.script,selected,statuses[status]);
@@ -1345,7 +1353,8 @@ ScreenTally screens(const std::vector<std::uint8_t>&,const std::filesystem::path
     };
     for(const auto language:{Language::english,Language::portuguese}) {
         const std::string lang=language==Language::english ? "en-" : "pt-";
-        for(const auto scripts:{ScriptSet{},ScriptSet::english_pair(),ScriptSet::all()}) {
+        for(const auto scripts:{ScriptSet{},ScriptSet::english_pair(),ScriptSet::all(),
+                                ScriptSet{}.add(ScriptId::pt_br),ScriptSet::english_pair().add(ScriptId::pt_br)}) {
             LanguageScreen screen;
             screen.open(LanguagePreference::native,true,true,language,scripts);
             measure(screen,language,lang+"language-cartridge");
@@ -1640,7 +1649,8 @@ int fixture() {
     return 0;
 }
 
-int real(const std::filesystem::path& zip,const std::filesystem::path& rom_path,const std::filesystem::path& frames) {
+int real(const std::filesystem::path& zip,const std::filesystem::path& rom_path,const std::filesystem::path& frames,
+         bool brazil_only=false) {
     if (!frames.empty()) std::filesystem::create_directories(frames);
     const auto pack=parse_translation(read_translation_archive(zip));
     const auto loaded=load_rom(rom_path);
@@ -1652,7 +1662,9 @@ int real(const std::filesystem::path& zip,const std::filesystem::path& rom_path,
     const auto facts=rom_facts(s.rom);
     std::ostringstream log;
     log<<"ROM "<<rom_name<<": level cap "<<facts.level_cap<<", widest shop price "<<facts.widest_price<<"\n";
+    check(pack.brazil_update==brazil_only,"wrong archive for fit sweep");
     for (const auto id:all_scripts) {
+        if (brazil_only && id!=ScriptId::pt_br) continue;
         const auto* variant=pack.script(id);
         check(variant!=nullptr,"script missing from the archive");
         sweep.script=std::string(script_name(id));
@@ -1770,6 +1782,10 @@ int main(int argc,char** argv) {
         if ((argc==4 || argc==5) && std::string_view(argv[1])=="--japanese") {
             for (int i=2;i<4;++i) if (!*argv[i] || !std::filesystem::exists(argv[i])) return 77;
             return japanese(argv[2],argv[3],argc==5 ? std::filesystem::path(argv[4]) : std::filesystem::path{});
+        }
+        if (argc==4 && std::string_view(argv[1])=="--pt-br") {
+            for (int i=2;i<4;++i) if (!*argv[i] || !std::filesystem::exists(argv[i])) return 77;
+            return real(argv[2],argv[3],{},true);
         }
         if (argc==1) return fixture();
         if (argc!=3 && argc!=4) { std::cerr<<"usage: psmodern_fit_sweep_tests [zip rom [frames-folder]] | --japanese us-rom jp-rom [frames-folder]\n";return 2; }

@@ -88,8 +88,8 @@ jogo (`Escape` ou botão `Y` no controle durante a exploração):
   variantes com qualquer um dos cartuchos jogáveis e os mesmos saves:
   **SMS POWER!** (inglês localizado), **SMS LITERAL** (inglês literal),
   **SMS FRANCAIS**, **SMS FR. ETENDU** (francês com textos extras),
-  **SMS PORTUGUES**, **SMS ESPANOL**, **SMS CATALA** e **SMS DEUTSCH**. Todas
-  usam a nova interface (`NOVA`), que ainda é experimental. As dicas e os
+  **SMS PORTUGUES** (também disponível na v2.7), **SMS ESPANOL**, **SMS CATALA** e
+  **SMS DEUTSCH**. Todas usam a nova interface (`NOVA`), que ainda é experimental. As dicas e os
   rótulos curtos que ela mostra durante o jogo seguem o idioma da variante. Os
   de francês, espanhol, catalão e alemão foram escritos pelo próprio projeto e
   ainda não foram revisados por falantes nativos; correções são bem-vindas.
@@ -118,12 +118,16 @@ Extras opcionais:
   inicial. O texto requer a US Rev-A. O som FM é uma opção independente e
   funciona nos dois cartuchos jogáveis. Veja os ajustes de
   [idioma](docs/player-controls.md#language) e [som](docs/player-controls.md#sound) (em inglês).
-- **Traduções do SMS Power!:** abra **TRADUCAO SMS POWER!** na tela
-  inicial e escolha **Baixar e instalar**. Para instalar manualmente, importe
-  **Source code (zip)** da [versão oficial 2.6.1][sms-power-release]. Escolha
-  uma variante em **Idioma → SMS Power!** e confirme **Aplicar idioma**. As variantes inglesas importadas com uma versão
-  anterior continuam funcionando; importe o ZIP de novo para ter as outras
-  seis.
+- **Português do Brasil do SMS Power!:** abra **Tradução SMS Power!** na
+  tela inicial e escolha **Baixar PT-BR v2.7**. Em **Idioma → SMS Power!**,
+  selecione **Português (Brasil)** e confirme **Aplicar idioma**. A revisão
+  funciona sozinha e mantém as outras traduções instaladas. A tradução da
+  Tec Toy continua em **Cartucho**.
+- **Outras traduções do SMS Power!:** escolha **Baixar 8 variantes v2.6.1**.
+  Para instalar manualmente, importe o [ZIP do código-fonte da v2.7][sms-power-br]
+  para o PT-BR ou o **Source code (zip)** da [v2.6.1][sms-power-release]
+  para as oito variantes. O PT-BR da v2.7 tem prioridade em qualquer ordem
+  de instalação. Os ZIPs de patches para ROM não servem para esta importação.
 
 ### Windows
 
@@ -274,6 +278,7 @@ Distribuído sob a GNU General Public License versão 3 ou posterior
 release e suas licenças estão listadas em `THIRD-PARTY.txt`.
 
 [releases]: https://github.com/carbiecarbie/psmodern/releases
+[sms-power-br]: https://codeload.github.com/maxim-zhao/psrp/zip/refs/tags/v2.7
 [sms-power-release]: https://github.com/maxim-zhao/psrp/releases/tag/v2.6.1
 [how-it-works]: docs/how-it-works/README.md
 [controls]: docs/player-controls.md

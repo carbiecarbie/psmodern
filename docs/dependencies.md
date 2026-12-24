@@ -5,8 +5,9 @@
 PSModern statically links the reader from miniz 3.0.2 under the MIT license.
 The source is pinned to `293d4db1b7d0ffee9756d035b9ac6f7431ef8492` in
 `third_party/miniz`. Compression, ZIP writing, stdio and the zlib-compatible
-API are disabled. The game accepts the player's v2.6.1 source archive and
-verifies the inflated translation members before importing its eight scripts.
+API are disabled. The game verifies the size and SHA-256 of the inflated
+members of the player's source ZIP. It imports eight scripts from v2.6.1
+and only Brazilian Portuguese from v2.7.
 
 ## Toolchain
 

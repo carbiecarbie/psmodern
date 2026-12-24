@@ -91,7 +91,7 @@ void fetch_translation(TranslationDownload& download) {
     auto activity=static_cast<jobject>(SDL_AndroidGetActivity());
     if (!activity) throw std::runtime_error("Android activity unavailable.");
     auto method=env->GetMethodID(env->GetObjectClass(activity),"downloadTranslation","(Ljava/lang/String;J)V");
-    auto source=method ? env->NewStringUTF(translation_source_url) : nullptr;
+    auto source=method ? env->NewStringUTF(download.url) : nullptr;
     if (source) env->CallVoidMethod(activity,method,source,reinterpret_cast<jlong>(&download));
     if (env->ExceptionCheck()) {
         env->ExceptionDescribe();

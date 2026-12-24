@@ -38,11 +38,10 @@ struct TranslationVariant {
     std::string plural;
     retro::Script render(unsigned record,unsigned player,unsigned item,unsigned monster,unsigned number) const;
 };
-// A pack read from the milestone 21 file holds the two English scripts; a
-// pack read from the archive or the milestone 23 file holds all eight.
+// A standalone PT-BR installation need not include either English script.
 struct TranslationPack {
-    TranslationVariant edited,literal;
-    std::array<std::optional<TranslationVariant>,script_count-2> added; // fr .. de, in ScriptId order
+    std::array<std::optional<TranslationVariant>,script_count> variants;
+    bool brazil_update=false;
     const TranslationVariant* script(ScriptId id) const;
     bool available(ScriptId id) const { return script(id)!=nullptr; }
 };

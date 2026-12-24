@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/translation_archive.h"
+#include "app/translation_manifest.h"
 #include "rom/sha256.h"
 #include <miniz.h>
 #include <algorithm>
@@ -10,12 +11,7 @@
 
 namespace psmodern::app {
 namespace {
-struct Member { std::string_view name; std::size_t size; std::string_view digest; };
-constexpr Member manifest[]={
-#include "translation_manifest.inc"
-#include "translation_manifest_added.inc"
-};
-constexpr std::string_view prefix="psrp-2.6.1/psrp/";
+constexpr std::string_view scripts_prefix="psrp-2.6.1/psrp/", brazil_prefix="psrp-2.7/psrp/";
 constexpr unsigned entry_limit=2000, member_limit=4*1024*1024, total_limit=8*1024*1024;
 [[noreturn]] void invalid(const char* reason) { throw std::runtime_error(reason); }
 unsigned word(std::span<const unsigned char> bytes,std::size_t pos) {
@@ -78,6 +74,8 @@ TranslationMembers read_translation_archive(std::span<const unsigned char> bytes
         mz_zip_is_zip64(&zip)) invalid("Cannot open translation ZIP.");
     std::map<std::string,bool> paths;
     std::map<std::size_t,std::size_t> extents;
+    std::span<const manifest::Entry> entries;
+    std::string_view prefix;
     TranslationMembers result;
     std::size_t total=0;
     for (unsigned i=0;i<count;++i) {
@@ -102,10 +100,17 @@ TranslationMembers read_translation_archive(std::span<const unsigned char> bytes
         if (!extents.emplace(local,data+stat.m_comp_size).second) invalid("Overlapping translation ZIP members.");
         if (((stat.m_external_attr>>28)&15)==10 || !paths.emplace(checked_path(name),stat.m_is_directory).second)
             invalid("Duplicate path or symbolic link in translation ZIP.");
-        if (!name.starts_with(prefix)) continue;
+        const auto source=name.starts_with(scripts_prefix) ? scripts_prefix :
+                          name.starts_with(brazil_prefix) ? brazil_prefix : std::string_view{};
+        if (source.empty()) continue;
+        if (prefix.empty()) {
+            prefix=source;
+            if (prefix==brazil_prefix) entries=manifest::brazil;
+            else entries=manifest::scripts;
+        } else if (source!=prefix) invalid("Mixed translation ZIP versions.");
         name.remove_prefix(prefix.size());
-        const auto* member=std::ranges::find(manifest,name,&Member::name);
-        if (member==std::end(manifest)) continue;
+        const auto member=std::ranges::find(entries,name,&manifest::Entry::name);
+        if (member==entries.end()) continue;
         if (stat.m_is_directory || stat.m_uncomp_size!=member->size || member->size>member_limit ||
             member->size>total_limit-total) invalid("Unexpected translation member size.");
         total+=member->size;
@@ -113,7 +118,7 @@ TranslationMembers read_translation_archive(std::span<const unsigned char> bytes
         content.resize(member->size);
         if (!mz_zip_reader_extract_to_mem(&zip,i,content.data(),content.size(),0) ||
             sha256({reinterpret_cast<const unsigned char*>(content.data()),content.size()})!=member->digest)
-            invalid("Translation member differs from SMS Power! v2.6.1.");
+            invalid("Translation member differs from the SMS Power! source archive.");
     }
     std::size_t previous_end=0;
     for (const auto& [start,end]:extents) {
@@ -126,7 +131,7 @@ TranslationMembers read_translation_archive(std::span<const unsigned char> bytes
         const auto next=paths.lower_bound(child);
         if (next!=paths.end() && next->first.starts_with(child)) invalid("Translation ZIP file also used as directory.");
     }
-    if (result.size()!=std::size(manifest)) throw TranslationSourceRequired();
+    if (entries.empty() || result.size()!=entries.size()) throw TranslationSourceRequired();
     return result;
 }
 TranslationMembers read_translation_archive(const std::filesystem::path& path) {

@@ -30,6 +30,11 @@ def main(executable):
         verify(executable, folder, [("../notes", "")], "Ambiguous")
         verify(executable, folder, [(str(i), "") for i in range(2001)], "directory")
         verify(executable, folder, [("ps1jert.en.bps", "patch"), ("README.md", "test")], "Choose Source code (zip)")
+        update = "psrp-2.7/psrp/pt-br/script.yaml"
+        verify(executable, folder, [(update, "short")], "member size")
+        verify(executable, folder, [(update, "x" * 78520)], "differs from")
+        verify(executable, folder, [("psrp-2.7/psrp/pt-pt/script.yaml", "ignored")], "members are missing")
+        verify(executable, folder, [("psrp-2.6.1/psrp/", ""), ("psrp-2.7/psrp/", "")], "Mixed")
         source = "psrp-2.6.1/psrp/script.yaml"
         verify(executable, folder, [(source, "example")], "member size")
         verify(executable, folder, [(source, "x" * 223555)], "differs from")

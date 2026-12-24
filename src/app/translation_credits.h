@@ -39,9 +39,9 @@ constexpr int card_row(unsigned lines,unsigned row) { return card_top+card_step(
 // The launcher block tightens the rows above the actions for longer lists,
 // down to the 10-row pitch of the
 // in-play windows (one clear row between accents and descenders).
-inline constexpr int launcher_left=19,launcher_right=237,launcher_divider=113;
+inline constexpr int launcher_left=19,launcher_right=237,launcher_divider=109;
 inline constexpr unsigned launcher_lines=8,card_lines=8;
-inline constexpr int launcher_top=32;
+inline constexpr int launcher_top=29;
 constexpr int launcher_step(unsigned lines) { return lines<=6 ? 12 : lines==7 ? 11 : 10; }
 }
 
@@ -49,7 +49,7 @@ constexpr int launcher_step(unsigned lines) { return lines<=6 ? 12 : lines==7 ? 
 std::string scripts_available(Language language,unsigned scripts);
 
 void render_credits_card(std::span<std::uint32_t> pixels,ScriptId script,Language language);
-// The launcher's translation screen: the credits of `script`, the four
+// The launcher's translation screen: the credits of `script`, the five
 // actions with `selected` highlighted, and the status line.
 void render_translation_screen(std::span<std::uint32_t> pixels,Language language,ScriptId script,
                                unsigned selected,std::string_view status);

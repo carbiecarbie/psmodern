@@ -83,7 +83,7 @@ std::string credit_line(const Credit& credit,CreditSurface surface) {
     return std::string(credit.names)+(surface==CreditSurface::card ? "  -  " : " - ")+std::string(credit.role);
 }
 std::string_view credit_heading(CreditSurface surface,Language language) {
-    if (surface==CreditSurface::launcher) return "SMS Power! v2.6.1";
+    if (surface==CreditSurface::launcher) return "SMS Power!";
     return language==Language::portuguese ? "Retradução SMS Power!" : "SMS Power! Retranslation";
 }
 
@@ -116,16 +116,17 @@ void render_translation_screen(std::span<std::uint32_t> pixels,Language language
     for (unsigned i=0;i<count;++i)
         retro::text(pixels,launcher_left,launcher_top+launcher_step(count)*int(i),credit_line(lines[i],CreditSurface::launcher),muted);
     retro::divider(pixels,18,launcher_divider,220,edge);
-    const std::array<const char*,4> actions{br ? "Baixar e instalar" : "Download and install",
+    const std::array<const char*,5> actions{br ? "Baixar PT-BR v2.7" : "Download PT-BR v2.7",
+                                            br ? "Baixar 8 variantes v2.6.1" : "Download 8 scripts v2.6.1",
                                             br ? "Importar Source code (zip)" : "Import Source code (zip)",
-                                            br ? "Abrir página oficial" : "Open official release",
+                                            br ? "Abrir página da v2.6.1" : "Open v2.6.1 release",
                                             br ? "Voltar" : "Back"};
     for (unsigned i=0;i<actions.size();++i) {
-        const int y=121+12*int(i);
+        const int y=114+12*int(i);
         if (i==selected) highlight(pixels,y);
         retro::text(pixels,25,y,actions[i],i==selected ? gold : retro::white);
     }
-    retro::divider(pixels,18,169,220,edge);
+    retro::divider(pixels,18,172,220,edge);
     retro::text(pixels,launcher_left,176,status,muted);
 }
 }

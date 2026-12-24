@@ -237,10 +237,21 @@ void title(const SessionRoms& session,const std::filesystem::path& root,const Me
             for (int i=0;i<140 && game.driver.menu_active();++i) game.step();
             check(!game.driver.menu_active() && !game.driver.language_pending(),"Script switch missed the safe return");
         };
-        choose(other);
-        check(game.driver.active_script()==choice_script(other) && game.driver.play_language()==play_language(other,session.active) &&
-              game.driver.effective_interface()==InterfaceMode::enhanced && machine.memory().image()==previous_image,
-              "Switch between two non-English scripts");
+        if (session.pack->brazil_update) {
+            check(!session.available(other) && session.scripts()==ScriptSet{}.add(ScriptId::pt_br),
+                  "Standalone update must expose only PT-BR");
+            for (int i=0;i<140 && !game.driver.menu_active();++i) {game.step();(void)game.driver.request_menu();}
+            check(game.driver.menu_active(),"Could not reopen Options for the standalone script");
+            bool refused=false;
+            try { game.driver.prepare_language(other); } catch (const std::runtime_error&) { refused=true; }
+            check(refused && game.driver.active_script()==ScriptId::pt_br && !game.driver.language_pending(),
+                  "An absent script displaced PT-BR");
+        } else {
+            choose(other);
+            check(game.driver.active_script()==choice_script(other) && game.driver.play_language()==play_language(other,session.active) &&
+                  game.driver.effective_interface()==InterfaceMode::enhanced && machine.memory().image()==previous_image,
+                  "Switch between two non-English scripts");
+        }
         choose(LanguagePreference::native);
         check(!game.driver.active_script() && game.driver.active_language()==native_language(session.source_version) &&
               game.driver.play_language()==play_language(native_language(session.source_version)) &&

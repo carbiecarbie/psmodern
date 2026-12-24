@@ -198,7 +198,7 @@ If the preferred ROM is unavailable, the session uses the available ROM
 language and retains the preference. Both images are loaded and identified
 before play; later language changes perform no file reads of the ROMs.
 
-An import of the SMS Power! ZIP, by file or by download, writes
+An import of the SMS Power! v2.6.1 ZIP, by file or by download, writes
 `translations/sms-power-v2.6.1-scripts.pack` beside `language.txt`: all eight
 scripts' members, each checked by size and SHA-256 when it is read. The
 milestone 21 pack, `sms-power-v2.6.1.pack`, holds only the two English
@@ -209,6 +209,15 @@ chosen script is available, not whether a pack exists. A saved script that is
 unavailable plays in the cartridge's language with the warning "The selected
 SMS Power! script is unavailable. Using cartridge language. Import the ZIP
 again." and `language.txt` keeps its bytes.
+
+The v2.7 source ZIP supplies only Brazilian Portuguese. Its two shared
+files and six Brazilian members are verified separately and installed in
+`translations/sms-power-v2.7-pt-br.pack`. On load, a verified update
+provides `sms-pt-br` even without another pack and takes precedence over the
+v2.6.1 Brazilian script. The three original item actions keep their order.
+The patch's additional inventory action is outside the cartridge menu.
+Set `PSMODERN_TRANSLATION_PT_BR_ZIP` to the v2.7 source ZIP alongside
+`PSMODERN_TRANSLATION_ZIP` (v2.6.1) for the local update, session and fit tests.
 
 The start screen and Options share a language picker. Left/Right changes the
 text source; Up/Down previews a choice. **Apply language** requests a write.

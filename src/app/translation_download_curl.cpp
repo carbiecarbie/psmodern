@@ -22,7 +22,7 @@ void fetch_translation(TranslationDownload& download) {
     auto set=[&](CURLoption option,auto value) {
         if (curl_easy_setopt(request.get(),option,value)!=CURLE_OK) throw std::runtime_error("Cannot configure translation HTTPS request.");
     };
-    set(CURLOPT_URL,translation_source_url);
+    set(CURLOPT_URL,download.url);
     set(CURLOPT_NOSIGNAL,1L);
     set(CURLOPT_CONNECTTIMEOUT,10L);
     set(CURLOPT_TIMEOUT,180L);

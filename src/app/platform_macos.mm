@@ -68,7 +68,7 @@ static std::optional<std::filesystem::path> pick_file(SDL_Window* owner,Language
     std::optional<std::filesystem::path> chosen;
     @autoreleasepool {
         NSOpenPanel* panel=[NSOpenPanel openPanel];
-        const auto title=translation ? std::string_view("SMS Power! v2.6.1 - Source code (zip)") : ui_text(UiText::rom_dialog_title,language);
+        const auto title=translation ? std::string_view("SMS Power! v2.6.1 / v2.7 - Source code (zip)") : ui_text(UiText::rom_dialog_title,language);
         NSString* text=[NSString stringWithUTF8String:std::string(title).c_str()];
         panel.title=text ? text : @"";
         panel.message=panel.title;

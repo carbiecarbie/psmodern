@@ -81,7 +81,7 @@ controller `Y` while exploring):
   [v2.6.1 source release][sms-power-release] to unlock eight of its scripts on
   either playable cartridge, sharing the same saves: **SMS POWER!** (localized
   English), **SMS LITERAL** (literal English), **SMS FRANCAIS**,
-  **SMS FR. ETENDU** (French with added lore), **SMS PORTUGUES**,
+  **SMS FR. ETENDU** (French with added lore), **SMS PORTUGUES** (also available in v2.7),
   **SMS ESPANOL**, **SMS CATALA** and **SMS DEUTSCH**. All of them use the
   experimental **Enhanced** interface. Its own help lines and short labels
   during play follow the script's language. The project wrote the French,
@@ -112,11 +112,16 @@ Optional add-ons:
   screen. Text requires US Rev-A. FM is a separate option on either playable
   cartridge. See the [language](docs/player-controls.md#language) and
   [sound](docs/player-controls.md#sound) settings.
-- **SMS Power! scripts:** open **SMS POWER! TRANSLATION** on the start
-  screen and choose **Download and install**. For manual installation, import
-  **Source code (zip)** from the [official v2.6.1 release][sms-power-release]. Choose
-  a script under **Language → SMS Power!** and confirm **Apply language**. English scripts imported with an earlier release
-  keep working; import the ZIP again to add the other six.
+- **SMS Power! Brazilian Portuguese:** open **SMS Power! translation** on
+  the start screen and choose **Download PT-BR v2.7**. Under **Language →
+  SMS Power!**, select **Português (Brasil)** and confirm **Apply language**.
+  The revision works on its own and preserves other installed scripts.
+  The Tec Toy version stays under **Cartridge**.
+- **Other SMS Power! scripts:** choose **Download 8 scripts v2.6.1**.
+  For manual installation, import the [v2.7 source ZIP][sms-power-br] for
+  Brazilian Portuguese or **Source code (zip)** from [v2.6.1][sms-power-release]
+  for all eight scripts. The Brazilian v2.7 script takes priority in either
+  installation order. The installer cannot use the individual ROM patch ZIPs.
 
 ### Windows
 
@@ -257,6 +262,7 @@ Licensed under the GNU General Public License v3.0 or later
 listed in the release zip's `THIRD-PARTY.txt`.
 
 [releases]: https://github.com/carbiecarbie/psmodern/releases
+[sms-power-br]: https://codeload.github.com/maxim-zhao/psrp/zip/refs/tags/v2.7
 [sms-power-release]: https://github.com/maxim-zhao/psrp/releases/tag/v2.6.1
 [how-it-works]: docs/how-it-works/README.md
 [controls]: docs/player-controls.md

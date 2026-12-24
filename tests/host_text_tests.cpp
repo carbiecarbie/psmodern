@@ -181,7 +181,7 @@ void credits() {
         check(lines(script,S::launcher,Language::portuguese)==launcher_pt,"Portuguese launcher block");
     }
     check(credit_heading(S::card,Language::english)=="SMS Power! Retranslation" &&
-          credit_heading(S::launcher,Language::english)=="SMS Power! v2.6.1","milestone 21 headings");
+          credit_heading(S::launcher,Language::english)=="SMS Power!","translation headings");
     // The names of each script, typed from its credits.asm and the README.
     struct Names { ScriptId script; std::vector<std::string_view> names; };
     const std::vector<std::string_view> shared{"Maxim","Z80 Gaiden","Paul Jensen","Satsu"};

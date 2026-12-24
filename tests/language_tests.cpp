@@ -195,8 +195,10 @@ void mapping() {
     // A pack holding both English scripts (the milestone 21 file) and one
     // holding all eight; the tests need no imported text.
     const auto pair=std::make_shared<TranslationPack>();
+    pair->variants[0].emplace();
+    pair->variants[1].emplace();
     auto full=std::make_shared<TranslationPack>();
-    for(auto& added:full->added)added.emplace();
+    for(auto& added:full->variants)added.emplace();
     check(installed_scripts({pair,{}})==ScriptSet::english_pair() && installed_scripts({full,{}})==ScriptSet::all() &&
           installed_scripts({}).empty(),"availability is asked per script");
     for(unsigned i=0;i<std::size(rows);++i) {
@@ -399,10 +401,15 @@ void rom(const std::filesystem::path& path,const std::filesystem::path& output) 
 }
 // Pack stand-ins: the milestone 21 file (both English scripts) and the
 // eight-script file; no imported text is needed.
-std::shared_ptr<const TranslationPack> english_pack() { return std::make_shared<TranslationPack>(); }
+std::shared_ptr<const TranslationPack> english_pack() {
+    auto pack=std::make_shared<TranslationPack>();
+    pack->variants[0].emplace();
+    pack->variants[1].emplace();
+    return pack;
+}
 std::shared_ptr<const TranslationPack> full_pack() {
     auto pack=std::make_shared<TranslationPack>();
-    for(auto& added:pack->added)added.emplace();
+    for(auto& added:pack->variants)added.emplace();
     return pack;
 }
 // Launcher Save asks the installation Play will read (milestone 23 review):

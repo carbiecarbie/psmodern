@@ -7,7 +7,7 @@
 #include <string_view>
 
 namespace psmodern::app {
-// The eight SMS Power! v2.6.1 scripts PSModern imports. The order is stable
+// The eight SMS Power! scripts PSModern imports. The order is stable
 // and the names are the upstream folder names.
 enum class ScriptId : std::uint8_t { en, literal, fr, fr_extended, pt_br, es, ca, de };
 inline constexpr std::size_t script_count=8;
