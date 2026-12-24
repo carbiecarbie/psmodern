@@ -14,7 +14,7 @@
 > para Master System (versão americana US Rev-A ou brasileira da Tec Toy).
 
 O **PSModern** é uma reimplementação de código aberto em C++ de **Phantasy
-Star** (Sega Master System, 1987/88) para **Windows, macOS e Android**, com
+Star** (Sega Master System, 1987/88) para **Windows, macOS, Linux e Android**, com
 saves compatíveis entre plataformas. **O jogo inteiro já é jogável do começo ao
 fim** em inglês ou português, preservando a imagem, o som, as regras e o ritmo
 do cartucho original — com recursos modernos opcionais que começam todos
@@ -60,8 +60,8 @@ jogo (`Escape` ou botão `Y` no controle durante a exploração):
   cada partida. Escolha Lateral em Jogabilidade para acompanhar o andar
   enquanto caminha em tela larga.
 - **Tela larga (Widescreen):** amplia o mapa-múndi, as cidades e o voo da nave
-  para até `344x192` usando os próprios mapas e tiles do cartucho (no Windows e
-  no macOS mostra de 320 a 344 colunas, conforme o formato da sua tela, então
+  para até `344x192` usando os próprios mapas e tiles do cartucho (no Windows,
+  no macOS e no Linux mostra de 320 a 344 colunas, conforme o formato da sua tela, então
   telas 16:10 também ficam preenchidas). Batalhas, menus e
   masmorras continuam centralizados nos `256x192` originais. Escolha `SIM` para
   escala inteira (pixels nítidos) ou `TOTAL` para aproveitar mais da tela com
@@ -154,6 +154,19 @@ Extras opcionais:
 > uma vez e depois clique em **Abrir Mesmo Assim** em **Ajustes do Sistema >
 > Privacidade e Segurança**.
 
+### Linux (x86_64)
+
+1. Baixe `PSModern-<versão>-linux-x86_64.AppImage` na
+   [página de Releases][releases].
+2. Torne o arquivo executável (`chmod +x PSModern-*.AppImage`, ou
+   **Propriedades → Permissões** no gerenciador de arquivos) e abra-o.
+
+> [!NOTE]
+> A escolha da ROM usa a janela de arquivos do seu desktop, pelo `kdialog`
+> (KDE) ou pelo `zenity` (GNOME e outros). Sem nenhum dos dois, passe o caminho
+> da ROM na linha de comando. Se o AppImage não abrir, instale o FUSE (`fuse3`) ou rode
+> com `--appimage-extract-and-run`.
+
 ### Android (ARM, Android 7.0+)
 
 1. Baixe `PSModern-<versão>-android-arm.apk` na [página de Releases][releases]
@@ -180,12 +193,13 @@ e a hora do último salvamento em cada espaço. Agradecemos a
 as recompensas de batalha e os horários dos saves. Todos os idiomas e plataformas usam o mesmo
 formato.
 
-Para transferir saves entre Windows, macOS e Android, feche o PSModern nos dois
+Para transferir saves entre Windows, macOS, Linux e Android, feche o PSModern nos dois
 aparelhos, faça backup da pasta de destino e copie os arquivos de dentro de
 `shared/`:
 
 - **Windows:** `%APPDATA%\PSModern\shared`
 - **macOS:** `~/Library/Application Support/PSModern/shared`
+- **Linux:** `~/.config/PSModern/shared` (`$XDG_CONFIG_HOME/PSModern/shared`, se definido)
 - **Android:** `Android/data/org.psmodern.game/files/shared/`
 
 ## Controles rápidos
@@ -208,7 +222,7 @@ No teclado do Mac, `Enter`, `Backspace` e `Alt` são `Return`, `Delete` e
 `Option`.
 
 Também dá para abrir direto pela linha de comando (no macOS, use
-`PSModern.app/Contents/MacOS/PSModern`):
+`PSModern.app/Contents/MacOS/PSModern`; no Linux, o AppImage):
 
 ```sh
 psmodern.exe "caminho/para/o-seu-jogo.sms" --encounter-rate 25 --experience-rate 400
@@ -234,6 +248,11 @@ ctest --test-dir build-rel --output-on-failure
   `tools/package-macos.sh <pasta-de-saída>` compila o SDL2 e o `PSModern.app`
   universal; veja [macOS build](docs/dependencies.md#macos-build) (em inglês)
   para builds de desenvolvimento e testes.
+- **Linux:** com um compilador C++20, CMake, Ninja e os arquivos de
+  desenvolvimento do SDL2 (use `-DCMAKE_PREFIX_PATH=<prefixo-do-sdl2>` se o
+  SDL2 não estiver instalado no sistema); `tools/package-linux.sh
+  <pasta-de-saída>` gera o AppImage. Veja
+  [Linux build](docs/dependencies.md#linux-build) (em inglês).
 - **Android:** siga o
   [guia de compilação Android](docs/dependencies.md#android-family-build) (em
   inglês) para compilar o APK por conta própria.

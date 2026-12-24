@@ -2546,7 +2546,9 @@ Steps:
    suffice ([suite protocol](../tools/AGENTS.md)).
 2. Run `tools/package-release.ps1 -OutputDir <folder outside the repository>`
    for Windows and `tools/package-android-release.ps1 -OutputDir <folder outside the repository> -Sdl2Dir <SDL2-2.32.10> -CredentialsFile <credentials.txt>`
-   for Android. Both scripts must report the same commit.
+   for Android, and `tools/package-linux.sh <folder outside the repository>` on
+   Linux ([Linux build](dependencies.md#linux-build)). All scripts must report
+   the same commit.
 3. With the maintainer's authorization, create and push `v<version>` on that
    commit. Run the **Package macOS** workflow for the tag, or run
    `tools/package-macos.sh` on a Mac from a clean checkout of the tag

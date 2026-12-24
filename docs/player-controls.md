@@ -269,8 +269,8 @@ Open **Options → Picture and sound → Widescreen** and choose **Original**,
 The settings file stores these as OFF, ON and FILL. Original is the default.
 
 - **Where it applies.** With ON or FILL the world map, the towns and the
-  spaceship flight between planets show 320 to 344 columns on Windows and
-  macOS, with the original 256 in the middle and 32 to 44 more on each side.
+  spaceship flight between planets show 320 to 344 columns on Windows, macOS
+  and Linux, with the original 256 in the middle and 32 to 44 more on each side.
   The picture shows as many columns as fit at the largest whole-number scale,
   and ON and FILL show the same columns. On Android it always shows all 344.
   The extra view uses the game's map tiles and
@@ -477,7 +477,8 @@ code.
 
 Save through the game's own menu, just as on the cartridge. Files are stored in
 `%APPDATA%\PSModern\shared` on Windows, `~/Library/Application Support/PSModern/shared`
-on macOS (`Android/data/org.psmodern.game/files/shared/` on Android) and shared
+on macOS, `~/.config/PSModern/shared` on Linux (under `$XDG_CONFIG_HOME` when
+set; `Android/data/org.psmodern.game/files/shared/` on Android) and shared
 across both languages:
 
 - `phantasy-star.sav` — the raw 8 KiB cartridge save, readable by other Master
@@ -537,6 +538,10 @@ psmodern.exe --version
 On macOS the program is `PSModern.app/Contents/MacOS/PSModern` and takes the
 same arguments. Started from Finder, its diagnostics go to
 `~/Library/Logs/PSModern.log`.
+
+On Linux, run the AppImage with the same arguments. Started from a desktop
+launcher, its diagnostics go to `~/.local/state/PSModern/PSModern.log` (under
+`$XDG_STATE_HOME` when set).
 
 Omitted flags use your saved preferences, and an explicit `100` overrides a
 saved rate for that session. To edit a saved rate, confirm a changed rate on

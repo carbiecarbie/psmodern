@@ -75,8 +75,8 @@ on both cartridges in the tests, one route each, without a stop.
   The start screen stays 256. While the option is on, the window
   keeps the wide size on every screen. ON scales the picture by whole steps;
   FILL (TOTAL in Portuguese, 1.4.0) scales it by a fraction to the largest
-  size that keeps its proportion, with light smoothing. On Windows and macOS
-  the picture shows 320 to 344 of those columns, as many as fit at the
+  size that keeps its proportion, with light smoothing. On Windows, macOS and
+  Linux the picture shows 320 to 344 of those columns, as many as fit at the
   largest whole-number scale for 320, so a 16:10 screen is filled across its
   width (1920x1200 shows 320 columns at 6x); 16:9 outputs at 1080p to 4K
   still show all 344 (issue 15, release 1.8.0). On Android FILL

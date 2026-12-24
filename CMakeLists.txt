@@ -166,6 +166,11 @@ if(APPLE)
   add_library(psmodern_platform STATIC src/app/platform_macos.mm src/app/translation_download_curl.cpp)
   target_compile_options(psmodern_platform PRIVATE $<$<COMPILE_LANGUAGE:OBJCXX>:-fobjc-arc>)
   target_link_libraries(psmodern_platform PRIVATE curl "-framework AppKit" "-framework UniformTypeIdentifiers")
+elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+  # Linux: libcurl is loaded at run time (translation_download_linux.cpp), so
+  # the program carries no link to one distribution's libcurl.
+  add_library(psmodern_platform STATIC src/app/platform_linux.cpp src/app/translation_download_linux.cpp)
+  target_link_libraries(psmodern_platform PRIVATE ${CMAKE_DL_LIBS})
 else()
   add_library(psmodern_platform STATIC src/app/platform_windows.cpp)
 endif()
@@ -186,7 +191,8 @@ if(WIN32)
   set_target_properties(psmodern PROPERTIES WIN32_EXECUTABLE TRUE)
   target_link_libraries(psmodern_platform PRIVATE comdlg32 shell32 ole32 wininet)
 endif()
-if(NOT APPLE)
+if(WIN32)
+  # Windows finds SDL2.dll beside the program; Linux uses the loader's search.
   add_custom_command(TARGET psmodern POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_FILE:SDL2::SDL2> $<TARGET_FILE_DIR:psmodern>)
 endif()
