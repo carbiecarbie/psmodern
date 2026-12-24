@@ -99,7 +99,7 @@ US and Brazilian ROMs. Not tried: a native Linux build and the
 Japanese ROM. An invisible Windows desktop does not work: the game never gets
 keyboard focus there. Evidence is in `../verify-evidence/`.
 
-## Options opens on one press in towns
+## Options opens on one press
 
 Fixed on 2026-12-24, after the 1.12.2 release and not yet in a package. With a
 full party standing in a town, about one Options press in five did nothing. The
@@ -119,14 +119,27 @@ way back (`00:00BB`, `00:00E6`, `00:0B08`). It now accepts the whole pass
   and was not pressed in the game.
 - `rom_us/br_options_press` fails on the old driver and passes now. It also
   walks into battles and other scenes: no press opens Options later.
-- `ctest --test-dir build-rel -LE '^playthrough$' -j 16 --output-on-failure --no-tests=error`
-  passed 493/493 (0 failed, 0 skipped, 290.15 s), run as a background command
-  with completion notification. See `build-rel/options-press-complete.log` and
-  `.exit` (0). Fast suite: 208/208.
+
+The first automatic review (Astra, `high`) of that commit found no defect in it
+but noticed that the test never stood on the world map. There the same defect
+remained, with another cause: the request was accepted, and the tile animation
+(`01:630A`) made the pass outlast the frame, where the request expired. A
+request from a walking pass still going on now keeps one more frame.
+
+- Driver, 300 presses standing on the world map (`link-08`): US 21 ignored
+  before and 0 after, Brazilian 30 and 0.
+- Real game under Wine, US, four runs of twelve presses per build: 2 of 26
+  attempts to open ignored before, 0 of 24 after.
+- The second review found two host defects in the first version of this fix,
+  both corrected: F5 during the extra frame showed a false save failure, and
+  the picture behind Options could be one frame old. These two were checked by
+  reading, not reproduced.
+- Complete suite, same command as above: 493/493 (0 failed, 0 skipped, 379.41 s).
+  See `build-rel/options-world-complete.log` and `.exit`.
 
 A press during a step or while the dungeon view turns is still refused, as
 designed. Not checked: real Windows, a controller, Android and macOS. Evidence
-is in `../options-press-evidence/`.
+is in `../options-press-evidence/` (the world map part in `astra/`).
 
 ## Milestone 28 closed
 

@@ -13,12 +13,21 @@
 using namespace psmodern;
 namespace {
 void check(bool ok,const std::string& why) { if (!ok) throw std::runtime_error(why); }
-void idle(app::FrameDriver& d,unsigned frames) { for (unsigned i=0;i<frames;++i) d.run({}); }
+// Every frame outside a press's own goes through here: Options must stay shut.
+void run(app::FrameDriver& d,const FrameInput& input) { d.run(input);check(!d.menu_active(),"Options opened without a press"); }
+void idle(app::FrameDriver& d,unsigned frames) { for (unsigned i=0;i<frames;++i) run(d,{}); }
 void tap(app::FrameDriver& d,bool down,bool one,bool two=false) {
     FrameInput input{};
     input.pads[0].down=down;input.pads[0].one=one;input.pads[0].two=two;
-    for (unsigned i=0;i<6;++i) d.run(input);
+    for (unsigned i=0;i<6;++i) run(d,input);
     idle(d,40);
+}
+// An accepted request opens in its own frame, or in the next one when the
+// walking pass outlasts the first.
+void open(app::FrameDriver& d) {
+    d.run({});
+    if (d.menu_pending()) d.run({});
+    check(!d.menu_pending(),"a request lasted more than two frames");
 }
 unsigned mode(app::FrameDriver& d) { return d.machine().peek(0xc202); }
 void close(app::FrameDriver& d) {
@@ -33,15 +42,15 @@ void load(app::FrameDriver& d) {
     idle(d,300);
     check(mode(d)==9,"the save did not load on a map");
 }
-void standing(app::FrameDriver& d) {
+void standing(app::FrameDriver& d,const char* where) {
     constexpr unsigned presses=300;
     unsigned ignored=0;
     for (unsigned n=0;n<presses;++n) {
         idle(d,1+(n*7)%41);
-        if (d.request_menu()) d.run({});
+        if (d.request_menu()) open(d);
         if (d.menu_active()) close(d); else ++ignored;
     }
-    std::cout<<"standing still: "<<ignored<<" of "<<presses<<" presses ignored\n";
+    std::cout<<"standing still "<<where<<": "<<ignored<<" of "<<presses<<" presses ignored\n";
     check(!ignored,"a press while standing still did nothing");
 }
 void walking(app::FrameDriver& d) {
@@ -61,17 +70,16 @@ void walking(app::FrameDriver& d) {
         FrameInput step{};
         auto& pad=step.pads[0];
         (((random>>20)&3)==0 ? pad.up : ((random>>20)&3)==1 ? pad.down : ((random>>20)&3)==2 ? pad.left : pad.right)=true;
-        for (unsigned i=0;i<1+((random>>24)&31);++i) d.run(step);
+        for (unsigned i=0;i<1+((random>>24)&31);++i) run(d,step);
         // The press lands on the first frame that admits it after the step.
         for (unsigned i=0;i<24;++i) {
-            if (!d.request_menu()) { d.run({});check(!d.menu_active(),"a refused press opened Options");continue; }
-            d.run({});
+            if (!d.request_menu()) { run(d,{});continue; }
+            open(d);
             if (d.menu_active()) {
                 check(mode(d)==9 && !d.machine().peek(0xc265),"Options opened outside the walk");
                 ++opened;close(d);
             } else {
-                ++expired;
-                for (unsigned later=0;later<30;++later) { d.run({});check(!d.menu_active(),"a press opened Options later"); }
+                ++expired;idle(d,30);
             }
             break;
         }
@@ -82,17 +90,21 @@ void walking(app::FrameDriver& d) {
 }
 int main(int argc,char** argv) {
     try {
-        if (argc!=3) return 1;
-        if (!*argv[1] || !std::filesystem::is_regular_file(argv[1]) || !std::filesystem::is_regular_file(argv[2])) return 77;
+        // The cartridge, a save in a town and a save on the world map.
+        if (argc!=4) return 1;
+        for (int i=1;i<4;++i) if (!*argv[i] || !std::filesystem::is_regular_file(argv[i])) return 77;
         const auto rom=app::load_rom(argv[1]);
         const auto root=std::filesystem::temp_directory_path()/("psmodern-options-press-"+std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
-        std::filesystem::create_directories(root);
-        std::filesystem::copy_file(argv[2],root/(rom.version==RomVersion::us_rev_a ? "phantasy-star-us-rev-a.sav" : "phantasy-star-brazil.sav"));
-        {
-            app::FrameDriver d(rom.rom,app::SaveStore(root,rom.version));
+        for (const bool world:{false,true}) {
+            const auto folder=root/(world ? "world" : "town");
+            std::filesystem::create_directories(folder);
+            std::filesystem::copy_file(argv[world ? 3 : 2],folder/(rom.version==RomVersion::us_rev_a ? "phantasy-star-us-rev-a.sav" : "phantasy-star-brazil.sav"));
+            app::FrameDriver d(rom.rom,app::SaveStore(folder,rom.version));
             load(d);
-            standing(d);
-            walking(d);
+            // Areas 0 to 3 are the world maps.
+            check((d.machine().peek(0xc308)<4)==world,"the save is in the wrong kind of place");
+            standing(d,world ? "on the world map" : "in a town");
+            if (!world) walking(d);
         }
         test::remove_temporary_folder(root);
         return 0;

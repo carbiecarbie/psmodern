@@ -281,7 +281,7 @@ int play(const SessionRoms& session,Display* launcher_display,const std::optiona
                 if (const auto down=pad_is(Action::speed)) speed_events.push_back({false,*down});
                 if (key_is(Action::options)==true || pad_is(Action::options)==true) options_pressed=true;
                 if ((key_is(Action::power)==true || pad_is(Action::power)==true) && !recorder && !driver.menu_active() &&
-                    !controls_screen.visible()) {
+                    !driver.menu_pending() && !controls_screen.visible()) {
                     report_save(driver.power_cycle());
                     report_save(language_file.retry(),UiText::language_durability);
                     chosen_speed=1; speed_indicator.hide();
@@ -436,6 +436,8 @@ int play(const SessionRoms& session,Display* launcher_display,const std::optiona
                     stopped=error.what();
                     break;
                 }
+                // The frame ended before the menu could open: hold the newest picture behind it.
+                if(driver.menu_pending())capture_menu_background();
                 report_slow(driver.menu_active() ? "menu-frame" : "game-frame",began,frames+1);
                 if(recorder) recorder->add(input);
                 ++frames; report_save(output.save_error);

@@ -660,11 +660,14 @@ town or world-map frame often ends after that wait: while the game draws the
 party, between the calls of the walking pass, or in the main loop on the way
 back to it. A press anywhere in the pass requests the next walking wait. The
 pass ends when another frame wait begins or the main loop dispatches another
-mode. The host verifies the wait and its return before entering Options, and
-the request expires at frame end. A rejected request does not survive into a
-later scene. `rom_us/br_options_press` presses 300 times while a full party
-stands in a town, then walks through steps, battles and scene changes. The original menu keeps gameplay waiting
-while interrupts and the sound driver continue normally.
+mode. The host verifies the wait and its return before entering Options.
+The request expires at frame end. On the world map the tile animation can make
+the pass outlast its frame, so a request from a walking pass that is still
+going on keeps one more frame. A rejected request does not survive into a later
+scene. `rom_us/br_options_press` presses 300 times while a full party stands in
+a town and 300 times on the world map, then walks through steps, battles and
+scene changes. The original menu keeps gameplay waiting while interrupts and
+the sound driver continue normally.
 
 Closing requests the original cancel action and waits for its cleanup before
 returning control. The bridge preserves the caller's registers and the input,

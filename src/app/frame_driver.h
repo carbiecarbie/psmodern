@@ -161,6 +161,8 @@ public:
     void set_frame_probe(FrameProbe probe) { frame_probe_=std::move(probe); }
     void close_menu() { if (menu_active_) menu_closing_=true; }
     bool menu_active() const { return menu_active_; }
+    // A request accepted in an earlier frame that has neither opened nor expired.
+    bool menu_pending() const { return menu_request_.has_value(); }
     bool menu_closing() const { return menu_closing_; }
     void speed(unsigned value);
     // Widescreen (milestone 10), applied at once and never seen by the
@@ -240,7 +242,7 @@ private:
     HostMenu menu_purpose_=HostMenu::options,requested_purpose_=HostMenu::options;
     std::optional<std::uint16_t> exploration_wait_,menu_request_;
     std::uint16_t exploration_sp_=0;
-    bool walking_pass_=false;
+    bool walking_pass_=false,menu_request_carried_=false;
     bool menu_active_=false,menu_closing_=false,menu_cancel_seen_=false;
     Z80 menu_caller_{};
     std::uint16_t menu_return_=0;

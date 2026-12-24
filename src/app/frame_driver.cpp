@@ -345,7 +345,7 @@ bool FrameDriver::request_menu(HostMenu purpose) {
         machine_->peek(game::dungeon::floor)>=game::dungeon::floor_count)) return false;
     if (machine_->peek(0xc202)!=(*wait==0x0b14 ? 9 : 11)) return false;
     if (*wait==0x0b14 && machine_->peek(0xc265)) return false;
-    menu_request_=wait;requested_purpose_=purpose;
+    menu_request_=wait;requested_purpose_=purpose;menu_request_carried_=false;
     return true;
 }
 void FrameDriver::speed(unsigned value) {
@@ -716,8 +716,11 @@ FrameOutput FrameDriver::run(const FrameInput& input,bool last_in_batch) {
             }
         } catch(const std::exception& error) {fm_failure(error);}
         // An unsuccessful request never opens later: a wait reached after the
-        // frame end belongs to the next frame.
-        menu_request_.reset();
+        // frame end belongs to the next frame. The one exception is a walking
+        // pass that outlasts its frame, as the world map's tile animation makes
+        // it do: its request keeps one more frame while the pass goes on.
+        if (menu_request_==0x0b14 && !menu_request_carried_ && (walking_pass_ || exploration_wait_==0x0b14)) menu_request_carried_=true;
+        else menu_request_.reset();
         // The save file holds the cartridge RAM as it is at the frame end; a
         // write after it is the next frame's. The dirty flag is the host's
         // bookkeeping (like the sound queues taken above), not game state.
