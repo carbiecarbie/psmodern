@@ -2,19 +2,39 @@
 
 Last updated: 2026-12-24
 
-## Release 1.12.2 (authorized, in progress)
+## Release 1.12.2 published
 
-On 2026-12-24 the maintainer decided that 1.12.2 ships the side map fix and the
-PT-BR v2.7 update together, both described below, and authorized the commits,
-the push to `main`, the tag, the three packages and the publication. The
-maintainer reported no play-test of the joined build.
+[PSModern 1.12.2](https://github.com/carbiecarbie/psmodern/releases/tag/v1.12.2)
+was published on 2026-12-24 from `3dc65b2a377e7aded0077719e122965f0fa687f4`
+(tag `v1.12.2`), with the maintainer's authorization. It is the first release
+since 1.11.0 and ships milestones 27 and 28, the side map fix and the PT-BR v2.7
+update, both described below. 1.12.0 and 1.12.1 were packaged but never
+published; do not move their tags.
 
-The complete suite passed 491/491 with no skip on the code of these commits.
-After it only the version, its two test literals and documentation changed.
-1.12.0 and 1.12.1 were packaged but never published; do not move their tags.
+- Tests: the complete suite passed 491/491 with no skip on the code of the
+  release. After it only the version, its two test literals and documentation
+  changed, so the release commit reused it and passed the build and the fast
+  suite (208/208, no skip).
+- [CI run 51537200621](https://github.com/carbiecarbie/psmodern/actions/runs/51537200621)
+  passed on Windows and macOS, without ROMs.
+- Windows: the extracted ZIP passed version, setup, US and BR startup, save
+  creation and normal exit checks, with isolated profiles in an accented path
+  and `PATH` limited to System32.
+- Android: signed APK, `versionCode` 11202, same package name and certificate
+  as 1.11.0. Not installed on a device.
+- macOS: [Package macOS run 51540666777](https://github.com/carbiecarbie/psmodern/actions/runs/51540666777)
+  passed on its third attempt, including the extracted app, its signature and
+  both architectures. GitHub cancelled the first two after 15 minutes without
+  a free macOS runner; rerunning the same run is enough when that happens.
+- The three public downloads match the local SHA-256 values.
+
+The maintainer had played the 1.12.1 Windows package (battle windows accepted)
+and reported no play-test of the 1.12.2 build. A kit is in
+`../teste-1.12.2/` (`Guia.md`). Packages, notes and logs are in
+`../release-1.12.2/`.
 
 Pull request 19 (Linux) reads `translation_source_url`, which this release
-removes; it must use `download.url` instead.
+removes; it must use `download.url` instead. Its author was not told yet.
 
 ## Side map keeps the picture in place
 
@@ -66,8 +86,6 @@ Verification before joining the side map fix, on Windows, UCRT64:
   The preview executable SHA-256 is
   `aab82936288327a51674cfacbdf7ce748d5ab8776ffd286ad637777d782051b9`.
 
-The packaged 1.12.1 below predates this change.
-
 ## Milestone 28 closed
 
 The maintainer accepted [milestone 28](milestone-28-plan.md) on 2026-12-21
@@ -90,48 +108,6 @@ got a reply:
   `tools/package-linux.sh`. CI run 49588023597 on `d0db8af6` was approved after
   reading its workflow and packaging changes, and passed on Linux, Windows and
   macOS without ROMs. The port was not built or tested here.
-
-## Release 1.12.1 packaged, superseded by 1.12.2
-
-At the maintainer's request (2026-12-21), 1.12.1 replaces the unpublished
-1.12.0 and adds milestone 28. Release commit
-7249bc4308de4ad80b1a82aae69602daccbbe46a (Prepare release 1.12.1) and annotated
-tag `v1.12.1` were pushed. All three packages cite that commit. The latest
-published release is still 1.11.0. Do not move `v1.12.1` or `v1.12.0` (at
-`97d5e45`; its packages stay in `../release-1.12.0/`).
-
-Review files, outside the repository in `../release-1.12.1/`:
-
-- PSModern-1.12.1-android-arm.apk (22,506,434 bytes), SHA-256
-  1d0bbcaf0bae84e8457cce8efa9e9557689aa75f018de5f18f02a143c4332645.
-- PSModern-1.12.1-macos-universal.zip (5,604,973 bytes), SHA-256
-  979d2265dfbffc12355fbe7280b6df646213b47787e5af653f7ebca3c5186e4f.
-- PSModern-1.12.1-windows-x64.zip (5,698,559 bytes), SHA-256
-  96f9ede67bb3b1d3f7335c31e576499bb4f8b5b6b0b4096dcfbb8cb32b484e70.
-- release-notes.md, SHA256SUMS.txt, LEIA-ME-REVISAO.md and validation logs.
-
-The notes keep the options format 8 downgrade warning (Side preference).
-
-Verification:
-
-- The final version build passed and the fast suite passed 208 of 208 with no
-  skip (`build-rel/release-1.12.1-build.log`, `release-1.12.1-fast.log`). The
-  complete suite (485) and the playthrough group (378) of milestone 28 are
-  reused under `tools/AGENTS.md`: only the version, its two test literals and
-  documentation changed after them.
-- Windows: the official script passed. The extracted ZIP reported PSModern
-  1.12.1 with only System32 on `PATH`.
-- Android: the official signed script passed. `versionCode` 11201, same package
-  name and certificate as the local official 1.11.0 APK.
-- macOS: Package macOS run 50945409416 passed, including the extracted app,
-  its signature and both architectures. The downloaded ZIP matches its checksum.
-- CI run 50945404135 on the release commit passed on Windows and macOS, and so
-  did run 50944280062 on milestone 28. Without ROMs, their ROM tests skip.
-
-1.12.1 will not be published. A kit with the final Windows ZIP, two isolated saves
-and a guide is in `../teste-final-1.12.1/` (`Guia.md`). The maintainer played
-the Windows package on 2026-12-24: battle accepted, side map to be fixed (see
-above). No physical Android or macOS test or device update was done.
 
 ## Other pending items
 

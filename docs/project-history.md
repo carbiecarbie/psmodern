@@ -644,3 +644,21 @@ same rule. The maintainer accepted it after the Windows play-test. All 485
 normal and 378 playthrough tests passed.
 Closing commit: **Close milestone 28 with whole Enhanced windows**.
 [Milestone 28 results](milestone-28-plan.md)
+
+## Release 1.12.2 - Radar automap, whole windows and PT-BR v2.7 (2026-12-24)
+
+Tag `v1.12.2` points to `3dc65b2`. This release ships milestones 27 and 28 on
+Windows x64, Android ARM64 and ARMv7 (signed APK, `versionCode 11202`) and
+universal macOS. Versions 1.12.0 and 1.12.1 were packaged but not published.
+
+Two changes came after milestone 28. The maintainer's test of 1.12.1 showed the
+dungeon moving to the centre when the full map opened beside the side panel;
+the picture now stays in place there and in Options. The launcher also installs
+the revised Brazilian Portuguese script from SMS Power! v2.7.
+
+All 491 normal tests passed on the release code and the 208 fast tests on the
+release commit. Windows and macOS CI passed. The extracted Windows ZIP passed
+setup and startup checks with both cartridges, the Android signer matched
+1.11.0 and both macOS slices passed the extracted package checks. All three
+public downloads matched the local SHA-256 hashes.
+[GitHub release](https://github.com/carbiecarbie/psmodern/releases/tag/v1.12.2)

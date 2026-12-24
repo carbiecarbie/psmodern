@@ -5,10 +5,12 @@ interface, a window opened over another now leaves it whole or covers it
 whole, in battle and on the field.
 [Milestone 28 results](milestone-28-plan.md)
 
-The latest published release, **1.11.0** (2026-12-20), ships milestone 26
-on Windows x64, Android ARM64 and ARMv7 (signed APK, `versionCode 11100`)
-and macOS on Apple silicon and Intel.
-[GitHub release](https://github.com/carbiecarbie/psmodern/releases/tag/v1.11.0)
+The latest published release, **1.12.2** (2026-12-24), ships milestones 27
+and 28, a side map that stays in place behind the full map and Options, and the
+Brazilian Portuguese script from SMS Power! v2.7, on Windows x64, Android ARM64
+and ARMv7 (signed APK, `versionCode 11202`) and macOS on Apple silicon and
+Intel.
+[GitHub release](https://github.com/carbiecarbie/psmodern/releases/tag/v1.12.2)
 
 Phantasy Star runs from the player's US Rev-A or Brazilian cartridge image.
 The whole game runs in C++ (milestone 14, see its [plan](milestone-14-plan.md)).
