@@ -38,8 +38,9 @@ HOW TO START
 4. Choose PLAY on the start screen. ADD ROM, Language and Controls are
    there too; in-game Options (Escape / Y) open while walking freely.
 
-If double-clicking does nothing, your system may lack FUSE 2. Either install
-it (libfuse2 / fuse-libs) or run:
+If double-clicking does nothing, your system may lack FUSE support
+(fusermount or fusermount3, usually in the fuse3 package). Either install it
+or run:
   ./PSModern-*-linux-x86_64.AppImage --appimage-extract-and-run
 
 The SMS Power! "Download and install" option uses your system's libcurl,

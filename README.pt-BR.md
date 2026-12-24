@@ -164,7 +164,7 @@ Extras opcionais:
 > [!NOTE]
 > A escolha da ROM usa a janela de arquivos do seu desktop, pelo `kdialog`
 > (KDE) ou pelo `zenity` (GNOME e outros). Sem nenhum dos dois, passe o caminho
-> da ROM na linha de comando. Se o AppImage não abrir, instale o FUSE 2 ou rode
+> da ROM na linha de comando. Se o AppImage não abrir, instale o FUSE (`fuse3`) ou rode
 > com `--appimage-extract-and-run`.
 
 ### Android (ARM, Android 7.0+)

@@ -107,7 +107,10 @@ ChildResult run_dialog(const std::vector<std::string>& words) {
     close(out[0]);
     if (SDL_WasInit(SDL_INIT_VIDEO)) {
         SDL_PumpEvents();
-        SDL_FlushEvents(SDL_KEYDOWN,SDL_MULTIGESTURE);
+        // Input only: a controller connected meanwhile must still be announced.
+        SDL_FlushEvents(SDL_KEYDOWN,SDL_JOYBUTTONUP);
+        SDL_FlushEvents(SDL_CONTROLLERAXISMOTION,SDL_CONTROLLERBUTTONUP);
+        SDL_FlushEvents(SDL_FINGERDOWN,SDL_MULTIGESTURE);
     }
     return result;
 }

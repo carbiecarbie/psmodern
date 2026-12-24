@@ -42,6 +42,11 @@ sdl_sha256=5f5993c530f084535c65a6879e9b26ad441169b3e25d789d83287040a9ca5165
 # PSMODERN_APPIMAGETOOL=<path> uses one you already have, unchecked.
 appimagetool_url=https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage
 appimagetool_sha256=${PSMODERN_APPIMAGETOOL_SHA256:-ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0}
+# The runtime at the head of the AppImage. Without --runtime-file appimagetool
+# fetches whatever is newest, so a fixed release is downloaded and checked.
+runtime_version=20251108
+runtime_url=https://github.com/AppImage/type2-runtime/releases/download/$runtime_version/runtime-x86_64
+runtime_sha256=2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d
 
 version=$(sed -n 's/^project(PSModern VERSION \([0-9.]*\).*/\1/p' "$repo/CMakeLists.txt")
 [ -n "$version" ] || { echo "Cannot read the version from CMakeLists.txt." >&2; exit 1; }
@@ -181,7 +186,6 @@ chmod +x "$appdir/AppRun"
 
 stage="$work/$name"
 mkdir -p "$stage/licenses"
-cp "$repo/recomplauncher.json" "$stage/"
 cp "$repo/LICENSE" "$stage/LICENSE.txt"
 tar -xzOf "$out/SDL2-$sdl_version.tar.gz" "SDL2-$sdl_version/LICENSE.txt" >"$stage/licenses/SDL2.txt"
 cp "$repo/third_party/miniz/LICENSE" "$stage/licenses/miniz.txt"
@@ -217,7 +221,7 @@ Built into the program:
 Loaded from the system when present: glibc, the display and sound libraries
 (Wayland, X11, libdecor, PipeWire, PulseAudio, ALSA) and libcurl.
 
-AppImage runtime (type 2), MIT, https://github.com/AppImage/type2-runtime
+AppImage runtime (type 2) $runtime_version, MIT, https://github.com/AppImage/type2-runtime
 
 No Phantasy Star data is included; bring your own cartridge dump.
 EOF
@@ -238,7 +242,10 @@ else
     echo "$appimagetool_sha256  $tool" | sha256sum -c - >/dev/null || { echo "appimagetool SHA-256 mismatch." >&2; exit 1; }
     chmod +x "$tool"
 fi
-ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 VERSION="$version$suffix" "$tool" --no-appstream "$appdir" "$stage/$name.AppImage"
+runtime="$out/type2-runtime-$runtime_version"
+[ -f "$runtime" ] || curl -fsSL -o "$runtime" "$runtime_url"
+echo "$runtime_sha256  $runtime" | sha256sum -c - >/dev/null || { echo "AppImage runtime SHA-256 mismatch." >&2; exit 1; }
+ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 VERSION="$version$suffix" "$tool" --no-appstream --runtime-file "$runtime" "$appdir" "$stage/$name.AppImage"
 appimage_version=$(APPIMAGE_EXTRACT_AND_RUN=1 "$stage/$name.AppImage" --version)
 [ "$appimage_version" = "PSModern $version" ] || { echo "The AppImage reported: $appimage_version" >&2; exit 1; }
 

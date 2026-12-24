@@ -225,10 +225,13 @@ then builds `PSModern-<version>-linux-x86_64.AppImage` with appimagetool 1.9.1
 (the download is checked against SHA-256
 `ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0`,
 `PSMODERN_APPIMAGETOOL_SHA256` overrides it and `PSMODERN_APPIMAGETOOL=<path>`
-uses a local one unchecked) and writes it beside
+uses a local one unchecked). The AppImage runtime is type2-runtime release
+`20251108`, SHA-256
+`2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d`. The
+script writes the AppImage beside
 `PSModern-<version>-linux-x86_64.tar.gz`, which holds the AppImage,
 `LICENSE.txt`, `README.txt` (`tools/release/README-Linux.txt`),
-`THIRD-PARTY.txt`, `recomplauncher.json` and `licenses/`. The AppImage carries
+`THIRD-PARTY.txt` and `licenses/`. The AppImage carries
 the same notices under `usr/share/doc/psmodern`. A dirty tree adds `-dirty`
 to the names, and the script refuses to overwrite either file. The repository
 holds no icon; `PSMODERN_ICON=<png>` uses a local one, otherwise a plain

@@ -155,7 +155,7 @@ Optional add-ons:
 > [!NOTE]
 > The ROM picker uses your desktop's file dialog through `kdialog` (KDE) or
 > `zenity` (GNOME and others). Without either, pass the ROM path on the
-> command line. If the AppImage will not start, install FUSE 2 or run it with
+> command line. If the AppImage will not start, install FUSE (`fuse3`) or run it with
 > `--appimage-extract-and-run`.
 
 ### Android (ARM, Android 7.0+)
