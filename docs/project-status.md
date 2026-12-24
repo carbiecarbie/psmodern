@@ -68,7 +68,8 @@ on both cartridges in the tests, one route each, without a stop.
   stays broken in the sides after a screen change (fixed in milestone 11).
   Battles, dialogue, shops, houses, scenes and the Options, Controls,
   Language and full map screens stay at 256 pixels, centred between black
-  bars. The 256-pixel dungeon view moves left when the live map is visible.
+  bars. The 256-pixel dungeon view moves left when the live map is visible and
+  stays there while the full map or Options is open over it.
   The start screen stays 256. While the option is on, the window
   keeps the wide size on every screen. ON scales the picture by whole steps;
   FILL (TOTAL in Portuguese, 1.4.0) scales it by a fraction to the largest

@@ -12,8 +12,9 @@ std::string floor_label_text(int level,Language language=Language::english);
 void render_automap(std::span<std::uint32_t> pixels,const RomFont&,const game::MapView& view,
                     Language language=Language::english,std::string_view key="M");
 // Compose into the visible crop of the wide texture, shared by SDL and CRT.
+// While the full map is open over the picture, the key hint closes it.
 void render_side_map(std::span<std::uint32_t> canvas,std::span<const std::uint32_t> picture,
-                     const game::MapView& view,int columns,Language language,std::string_view key);
+                     const game::MapView& view,int columns,Language language,std::string_view key,bool full_map=false);
 
 // The map screen's own input: arms once every button is released (as the
 // Options window does), then a fresh map, toggle (Esc or the controller's Y)

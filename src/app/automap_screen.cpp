@@ -189,7 +189,7 @@ void render_automap(std::span<Color> pixels,const RomFont&,const game::MapView& 
 }
 
 void render_side_map(std::span<Color> canvas,std::span<const Color> picture,const game::MapView& view,
-                     int columns,Language language,std::string_view key) {
+                     int columns,Language language,std::string_view key,bool full_map) {
     if(canvas.size()!=wide_width*192 || picture.size()!=256*192 || columns<wide_min_columns || columns>wide_width)
         throw std::invalid_argument("Invalid side map picture");
     // The proportional font draws on a 256-wide surface.
@@ -211,7 +211,7 @@ void render_side_map(std::span<Color> canvas,std::span<const Color> picture,cons
         if(y>150)break;
     }
     r.rect(7,164,width-14,1,line);
-    retro::text(panel,mid,174,r.hint(key,true,width-2),ink,retro::Align::center);
+    retro::text(panel,mid,174,r.hint(key,!full_map,width-2),ink,retro::Align::center);
     for(int j=0;j<192;++j) {
         auto* start=canvas.data()+j*wide_width+(wide_width-columns)/2;
         std::copy_n(picture.data()+j*256,256,start);

@@ -376,6 +376,11 @@ lies there. A wall and a passage look the same until discovered.
 During a fall the panel disappears at the first drop. After changing
 floors it waits for an observation on the new floor.
 
+**Maintainer decision (2026-12-24).** Opening the full map or Options from
+Side does not move the picture. The screen covers the corridor where it stands
+and the panel stays beside it. Closing takes 20 pictures, while the game
+cancels its own field menu, and both keep their places until walking resumes.
+
 **Where it samples.** The host watches the instruction at `00:0F48`, the
 handler call of the dungeon loop, and reads memory without stopping or
 changing anything. A sample is taken at each pass in game mode `$0B`: the

@@ -365,11 +365,17 @@ void session(const Setup& s,const app::RomFont& font,const std::filesystem::path
     const auto ram=c.machine().memory().ram();
     quiet(b.run({}),"options hold");quiet(c.run({}),"map hold");
     check(b.menu_active() && b.menu_purpose()==HostMenu::options && c.menu_active() && c.menu_purpose()==HostMenu::map,"holds began");
-    check(!c.side_map() && c.map_view() && *c.map_view()==view_now(c),"the view is build_view of the held state");
+    check(c.map_view() && *c.map_view()==view_now(c),"the view is build_view of the held state");
+    // Side: the picture keeps its place only while the panel shows, so the
+    // panel must cover every frame from opening the map to walking again.
+    unsigned uncovered=0;
+    const auto held=view_now(c);
+    const auto panel=[&] { if(c.side_map()!=held)++uncovered; };
+    panel();
     write_ppm(frames/(s.region+"-first-dungeon-hold.ppm"),screen(background,font,*c.map_view()));
     for(unsigned n=0;n<120;++n) {
         FrameInput hostile{};hostile.pause=true;hostile.reset=true;hostile.pads[0].up=hostile.pads[0].one=true;
-        quiet(b.run(hostile),"options hold");quiet(c.run(hostile),"map hold");
+        quiet(b.run(hostile),"options hold");quiet(c.run(hostile),"map hold");panel();
         check(c.menu_active() && !c.request_menu(HostMenu::map) && !c.request_menu(),"the hold keeps its native call");
         check(c.machine().peek(dungeon::game_mode)==dungeon::dungeon_mode,"no encounter or scene while the map is open");
         for(unsigned i=0x300;i<0x800;++i)check(c.machine().memory().ram()[i]==ram[i],"dungeon state changed while the map was open");
@@ -378,19 +384,29 @@ void session(const Setup& s,const app::RomFont& font,const std::filesystem::path
     unsigned closing=0;
     while((b.menu_active() || c.menu_active()) && closing++<100) {
         check(b.menu_active()==c.menu_active(),"map and Options close on the same frame");
-        quiet(b.run({}),"options close");quiet(c.run({}),"map close");
+        quiet(b.run({}),"options close");quiet(c.run({}),"map close");panel();
     }
     check(!c.menu_active(),"the map closed");
-    for(unsigned n=0;n<20;++n) { quiet(b.run({}),"after options");quiet(c.run({}),"after map"); }
+    for(unsigned n=0;n<20;++n) { quiet(b.run({}),"after options");quiet(c.run({}),"after map");panel(); }
+    std::cout<<s.region<<": the map closed in "<<closing<<" frames; "<<uncovered<<" frames without the panel\n";
+    check(!uncovered,"the panel stays beside the full map from opening to walking again");
     check(c.side_map()==view_now(c),"live map restored after hold");
     check(b.machine().equivalent(c.machine()),"the machine after the map hold equals the machine after the Options hold");
     check(c.machine().peek(0xc204)==0 && c.machine().peek(0xc205)==0 && c.machine().peek(dungeon::game_mode)==dungeon::dungeon_mode,
           "input released and play continues in the dungeon");
     // Options open: the map key is ignored; play continues afterwards.
     admitted=false;
-    for(unsigned n=0;n<120 && !admitted;++n) { admitted=c.request_menu(); quiet(c.run({}),"options"); }
-    check(admitted && !c.side_map() && c.menu_active() && c.menu_purpose()==HostMenu::options && !c.request_menu(HostMenu::map),"map refused while Options is open");
-    c.close_menu();for(unsigned n=0;n<100 && c.menu_active();++n)quiet(c.run({}),"options close");
+    for(unsigned n=0;n<120 && !admitted;++n) { admitted=c.request_menu(); quiet(c.run({}),"options");panel(); }
+    check(admitted && c.menu_active() && c.menu_purpose()==HostMenu::options && !c.request_menu(HostMenu::map),"map refused while Options is open");
+    for(unsigned n=0;n<120;++n) { quiet(c.run({}),"options hold");panel(); }
+    // Leaving Side from Options takes the panel away at once, and back.
+    const auto choice=[&](app::AutomapMode mode) { check(!c.choose_options(c.chosen_options(),mode),"applying Automap from Options"); };
+    choice(app::AutomapMode::button);check(!c.side_map(),"Button removes the panel while Options is open");
+    choice(app::AutomapMode::side);panel();
+    c.close_menu();for(unsigned n=0;n<100 && c.menu_active();++n) { quiet(c.run({}),"options close");panel(); }
+    for(unsigned n=0;n<20;++n) { quiet(c.run({}),"after options");panel(); }
+    std::cout<<s.region<<": Options left "<<uncovered<<" frames without the panel\n";
+    check(!uncovered,"the panel stays beside Options from opening to walking again");
     const auto direction=c.machine().peek(dungeon::facing);
     for(unsigned n=0;n<30;++n)quiet(c.run(n<2 ? turn : FrameInput{}),"turn after the hold");
     check(c.machine().peek(dungeon::facing)!=direction,"dungeon controls resume after the hold");

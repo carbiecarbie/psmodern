@@ -277,7 +277,9 @@ points the original passes, and tracking changes nothing the game reads
 approved Off (default), Button and Side. Both active modes open the full
 map with the game held as for Options. Side also shows a live panel during
 free exploration on a wide screen. The 256x192 view moves intact to the
-left. Without room the button still works.
+left. Without room the button still works. The view and the panel keep their
+places while the full map or Options opens, shows and closes (maintainer
+decision, 2026-12-24).
 
 Widescreen reads the camera, the area and the decoded map screens the
 original keeps in work RAM, the map tables of the player's ROM, and the

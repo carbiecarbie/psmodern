@@ -154,7 +154,8 @@ Choose **Gameplay > Automap**. **Off** is the default. **Button** gives
 you the full map. **Side** adds a live map while walking with Widescreen
 set to Sharp pixels or Fill screen. You can keep moving while you check your direction and up to
 two symbols below the grid. The small key gives stairs priority. Open
-the full map for all ten symbols. With Original width or touch controls
+the full map for all ten symbols; it opens over the dungeon, which stays
+where it is beside the panel. With Original width or touch controls
 over the picture, Side keeps the button available and the panel returns
 when there is room.
 
@@ -282,7 +283,8 @@ The settings file stores these as OFF, ON and FILL. Original is the default.
   bars. The dungeon moves left while the side map is visible. Fades and
   the moments around a transfer between maps may show black bars for a moment.
   Menus and screens of PSModern itself (Options, Controls, Language, the
-  full dungeon map) stay 256 pixels wide in the middle. The start
+  full dungeon map) stay 256 pixels wide in the middle. With the side map
+  showing, they open over the dungeon on the left instead. The start
   screen is always 256 pixels wide.
 - **The window.** Switching between OFF and either wide mode snaps a normal
   window to the new picture shape at its current whole-number scale, stepping

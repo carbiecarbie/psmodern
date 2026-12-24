@@ -249,7 +249,7 @@ game::MapView FrameDriver::current_map() const {
 
 std::optional<game::MapView> FrameDriver::side_map() const {
     namespace dungeon=game::dungeon;
-    if(automap_.value!=AutomapMode::side || !tracker_ || !walk_floor_ || menu_active_ ||
+    if(automap_.value!=AutomapMode::side || !tracker_ || !walk_floor_ ||
        machine_->peek(dungeon::game_mode)!=dungeon::dungeon_mode ||
        *walk_floor_>=dungeon::floor_count || machine_->peek(dungeon::floor)!=*walk_floor_ || machine_->peek(0xc212))return {};
     return current_map();
@@ -266,7 +266,9 @@ void FrameDriver::track(std::uint16_t pc) {
     };
     // Keep the panel through the animation waits between samples. A
     // native window or a scene dispatch ends that walk until a fresh sample.
-    if(walk_floor_ && (pc==0x0085 || pc==0x1be1 || game::retro_window_entry(pc) ||
+    // A host menu only holds the walk: the field menu it runs is never shown,
+    // so the panel, and with it the picture's place, stays.
+    if(walk_floor_ && !menu_active_ && (pc==0x0085 || pc==0x1be1 || game::retro_window_entry(pc) ||
        (pc==0x00af && machine_->peek(dungeon::game_mode)!=dungeon::dungeon_mode)))
         walk_floor_.reset();
     if(pc==dungeon::sample.address) {

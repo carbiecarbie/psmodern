@@ -528,7 +528,7 @@ int play(const SessionRoms& session,Display* launcher_display,const std::optiona
                 const auto side=columns ? driver.side_map() : std::nullopt;
                 if(side) {
                     display.bands.resize(wide_width*picture_height);
-                    render_side_map(display.bands,pixels,*side,columns,language,map_key);
+                    render_side_map(display.bands,pixels,*side,columns,language,map_key,map_screen.visible());
                     sdl_check(SDL_UpdateTexture(display.texture.get(),nullptr,display.bands.data(),
                         wide_width*sizeof(std::uint32_t))==0,"Uploading dungeon and map");
                 } else {
