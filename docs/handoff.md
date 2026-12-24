@@ -99,12 +99,34 @@ US and Brazilian ROMs. Not tried: a native Linux build and the
 Japanese ROM. An invisible Windows desktop does not work: the game never gets
 keyboard focus there. Evidence is in `../verify-evidence/`.
 
-It also found a possible defect, not fixed: standing still in a town
-(`link-05`), a single Options press sometimes does nothing. In six runs of
-eight presses, 10 of the 29 attempts to open were ignored and none of the 19 to
-close. The likely cause, from reading the code and not proven, is that
-`main.cpp` tries `FrameDriver::request_menu` only on the frame of the press,
-and that function refuses some frames of the walking pass.
+## Options opens on one press in towns
+
+Fixed on 2026-12-24, after the 1.12.2 release and not yet in a package. With a
+full party standing in a town, about one Options press in five did nothing. The
+frame often ends after the walking wait, and `FrameDriver::request_menu`
+accepted it only inside two calls of the walking pass. It refused the frames
+that ended between those calls (`00:0B17`, `00:0B1A`) or in the main loop on the
+way back (`00:00BB`, `00:00E6`, `00:0B08`). It now accepts the whole pass
+([rules](development.md)); the checks made when the menu opens are unchanged.
+
+- Driver, 400 presses each on `link-05`: US 86 ignored before and 0 after,
+  Brazilian 94 and 0.
+- Real game under Wine, six runs of eight presses per build (five US, one
+  Brazilian): 8 of 30 attempts to open ignored before, 0 of 24 after; none to
+  close in either.
+- Map and Options in a dungeon (`extra/dungeon-f21`): 400 presses each, none
+  ignored before or after. The controller's Options button uses the same code
+  and was not pressed in the game.
+- `rom_us/br_options_press` fails on the old driver and passes now. It also
+  walks into battles and other scenes: no press opens Options later.
+- `ctest --test-dir build-rel -LE '^playthrough$' -j 16 --output-on-failure --no-tests=error`
+  passed 493/493 (0 failed, 0 skipped, 290.15 s), run as a background command
+  with completion notification. See `build-rel/options-press-complete.log` and
+  `.exit` (0). Fast suite: 208/208.
+
+A press during a step or while the dungeon view turns is still refused, as
+designed. Not checked: real Windows, a controller, Android and macOS. Evidence
+is in `../options-press-evidence/`.
 
 ## Milestone 28 closed
 

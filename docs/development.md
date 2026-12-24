@@ -656,12 +656,14 @@ The host captures the exploration picture, then runs the original field menu
 on the same live machine while drawing Options over that picture. Admission
 requires the original exploration frame wait, its map or dungeon caller,
 released controls and no movement or pending action. With a full party, a
-town or world-map frame can end while the game is still drawing the party.
-A single Options press there can request the next walking wait if the
-current map update is still on the stack. The host verifies the wait and
-its return before entering Options, and the request expires at frame end.
-A rejected request does
-not survive into a later scene. The original menu keeps gameplay waiting
+town or world-map frame often ends after that wait: while the game draws the
+party, between the calls of the walking pass, or in the main loop on the way
+back to it. A press anywhere in the pass requests the next walking wait. The
+pass ends when another frame wait begins or the main loop dispatches another
+mode. The host verifies the wait and its return before entering Options, and
+the request expires at frame end. A rejected request does not survive into a
+later scene. `rom_us/br_options_press` presses 300 times while a full party
+stands in a town, then walks through steps, battles and scene changes. The original menu keeps gameplay waiting
 while interrupts and the sound driver continue normally.
 
 Closing requests the original cancel action and waits for its cleanup before

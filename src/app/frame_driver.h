@@ -138,7 +138,7 @@ public:
     std::optional<ScriptId> active_script() const { return script_; }
     bool language_pending() const { return pending_language_.has_value(); }
     std::uint64_t language_changes() const { return language_changes_; }
-    // The host may request the native field menu during its proven wait or the map update it calls.
+    // The host may request the native field menu during its proven wait or, on a map, the rest of that walking pass.
     // The map is admitted only at the dungeon wait (00:0F48, mode 0Bh), with
     // the Automap option on and a tracker running.
     bool request_menu(HostMenu purpose=HostMenu::options);
@@ -240,7 +240,7 @@ private:
     HostMenu menu_purpose_=HostMenu::options,requested_purpose_=HostMenu::options;
     std::optional<std::uint16_t> exploration_wait_,menu_request_;
     std::uint16_t exploration_sp_=0;
-    bool walking_update_=false;
+    bool walking_pass_=false;
     bool menu_active_=false,menu_closing_=false,menu_cancel_seen_=false;
     Z80 menu_caller_{};
     std::uint16_t menu_return_=0;
