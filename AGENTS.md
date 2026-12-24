@@ -110,9 +110,21 @@ states. Plan formats are in `docs/AGENTS.md`.
   separate authorization.
 - **Tier B - routines and features** (rewriting game routines verified by
   the lockstep run, how-it-works chapters, optional features, interface,
-  controller): no mandatory independent review. If a significant risk
-  appears, ask the maintainer to authorize one.
-- Any other, unplanned mid-task review needs the maintainer's authorization.
+  controller): one independent review of the implementation before the push
+  (see Automatic review).
+- Any other, unplanned review needs the maintainer's authorization.
+
+**Automatic review** (maintainer decision, 2026-12-24). Every change to
+production code, maintenance included, gets one independent review of its diff
+before the push; it needs no separate authorization. Trivial edits are exempt,
+except in Tier A areas. The reviewer is Astra (Codex) at `high` effort, read-only,
+or a fresh agent without the task's context when the lead is Codex or Astra
+cannot run. Give it the goal, the diff and these instructions, not your own
+verdict. Confirm each finding, fix the real ones and repeat the affected
+validation. Ask for a second pass only after a large fix. If no review can
+run, do not push; report it. Review before the complete suite, so that fixes
+do not require a second run. Report who reviewed, what was found and what was
+fixed.
 
 The maintainer starts each milestone explicitly. A design, roadmap or plan
 does not authorize implementation. For Tier B, planning and implementation
