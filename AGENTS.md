@@ -162,8 +162,7 @@ the files listed in `docs/AGENTS.md`.
 **How it works.** Rewriting a routine updates, in the same task, the matching
 chapter in `docs/how-it-works/` here, written so a reader who does not
 program can follow it, and its names and comments in the annotated
-disassembly in `psmodern-re`. Each repository gets its own commit, each with
-the maintainer's authorization.
+disassembly in `psmodern-re`. Each repository gets its own commit.
 
 **Original quirks.** When a task deliberately keeps an oddity of the original
 (a bug kept on purpose, a difference between the US and Brazilian versions),
@@ -175,10 +174,19 @@ change, even outside milestone scope.
 - `main` is the stable branch. Prefer focused commits with clear messages.
 - Never force-push or rewrite history. Do not commit build directories, ROMs,
   ROM data or disassembly.
-- Do not commit, push or tag without the maintainer's explicit authorization.
+- A maintainer request covers its own commits and pushes, including to `main`,
+  once the validation this file requires has passed (maintainer decision,
+  2026-12-24). Commit only that request's changes. If required validation
+  fails or cannot run, do not push; report it.
+- A milestone reaches `main` after the maintainer accepts it; the acceptance
+  covers that commit and push. An approved plan whose implementation the
+  maintainer started covers all its parts.
+- Tags, releases, public comments, permanent deletions and player-visible
+  changes nobody asked for need the maintainer's explicit authorization. Ask
+  for everything a task needs at once.
 - When two agents work at the same time, give each its own `git worktree` and
   build directory; at most one agent writes to a given checkout.
-- After an authorized push, report branch, `git rev-parse HEAD`,
+- After a push, report branch, `git rev-parse HEAD`,
   `git rev-parse origin/main` and `git status --short`. If the tree is dirty
   or diverged before new work, stop and report it; do not repair it silently.
 
